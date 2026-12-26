@@ -4,7 +4,7 @@
 
 A multi-tenant customer support platform built with Laravel 13. AI drafts replies from each company's own help articles, and a support agent reviews every draft before it is sent.
 
-> **Status:** in development. Companies, staff invitations and roles work today. Tickets and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
+> **Status:** in development. Companies, staff roles, the customer portal and tickets work today. Live updates and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
 
 ## How it will work
 
@@ -26,17 +26,18 @@ cd ai-support-platform
 docker compose up -d
 ```
 
-The first start downloads images and packages, so it takes a few minutes. Then add two demo companies:
+The first start downloads images and packages, so it takes a few minutes. Then add two demo companies with tickets:
 
 ```shell
 docker compose exec app php artisan db:seed
 ```
 
-Log in as `priya@shoekart.test` (admin), `arjun@shoekart.test` (agent) or `meera@greengrocer.test` (another company). Every password is `password`.
+Log in as `priya@shoekart.test` (admin), `arjun@shoekart.test` (agent) or `meera@greengrocer.test` (another company). Every password is `password`. Customers have no password: enter `rahul@example.test` in the portal and open the link in Mailpit.
 
 | Address | What it is |
 |---|---|
-| http://localhost:8000 | The app |
+| http://localhost:8000 | The app, for support staff |
+| http://localhost:8000/help/shoekart | ShoeKart's customer portal (after adding the demo data) |
 | http://localhost:8026 | Mailpit, which catches every email the app sends |
 | `localhost:5434` | PostgreSQL (`support` / `secret`) |
 
@@ -52,7 +53,7 @@ Every company shares one database, so separation is enforced in several places:
 - Queued jobs carry their company with them.
 - Another company's address returns the same 404 as one that does not exist.
 
-The tests in [`tests/Feature/Tenancy`](tests/Feature/Tenancy) try to break each of these rules.
+The tests in [`tests/Feature/Tenancy`](tests/Feature/Tenancy) and [`tests/Feature/Tickets`](tests/Feature/Tickets) try to break each of these rules.
 
 ## Checks
 

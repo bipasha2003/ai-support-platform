@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Modules\Tickets\Actions;
+
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\CurrentOrganization;
+use App\Modules\Tickets\Enums\AuthorType;
+use App\Modules\Tickets\Enums\TicketEventType;
+use App\Modules\Tickets\Enums\TicketPriority;
+use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Models\Customer;
+use App\Modules\Tickets\Models\Ticket;
+use App\Modules\Tickets\Models\TicketSettings;
+use Illuminate\Support\Facades\DB;
+
+class OpenTicket
+{
+    public function __construct(private CurrentOrganization $current) {}
+
+    public function handle(Customer $customer, string $subject, string $body): Ticket
+    {
+        return DB::transaction(function () use ($customer, $subject, $body): Ticket {
+            // One new ticket at a time per company, so numbers have no gaps or
+            // duplicates and the workload count is correct.
+            Organization::query()->lockForUpdate()->findOrFail($this->current->id());
+
+            $ticket = Ticket::create([
+                'customer_id' => $customer->id,
+                'number' => (int) Ticket::query()->max('number') + 1,
+                'subject' => $subject,
+                'status' => TicketStatus::Open,
+                'priority' => TicketPriority::Normal,
+                'last_message_at' => now(),
+            ]);
+
+            $ticket->messages()->create([
+                'author_type' => AuthorType::Customer,
+                'author_name' => $customer->displayName(),
+                'body' => $body,
+            ]);
+
+            $ticket->record(TicketEventType::Opened, $customer->displayName());
+
+            $assignee = TicketSettings::assignmentMode()->strategy()->choose();
+
+            if ($assignee !== null) {
+                $ticket->assignTo($assignee, actorName: null);
+            }
+
+            return $ticket;
+        });
+    }
+}

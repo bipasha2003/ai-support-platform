@@ -20,6 +20,9 @@
                         <flux:sidebar.item icon="home" :href="route('organizations.show')" :current="request()->routeIs('organizations.show')" wire:navigate>
                             {{ __('Overview') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="inbox" :href="route('tickets.index')" :current="request()->routeIs('tickets.*')" wire:navigate>
+                            {{ __('Tickets') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="users" :href="route('team.index')" :current="request()->routeIs('team.index')" wire:navigate>
                             {{ __('Team') }}
                         </flux:sidebar.item>

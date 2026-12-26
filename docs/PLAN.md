@@ -27,7 +27,7 @@ The app is one Laravel codebase split into modules. This keeps deployment and tr
 | `Knowledge` | Articles, chunking, embeddings, search |
 | `Assist` | Draft generation, sources, review |
 
-Each module lives in `app/Modules/<Name>`. A module may call another module's `Contracts` or listen to its events, but may not query its tables. An architecture test enforces this.
+Each module lives in `app/Modules/<Name>`. `Tenancy` is the base: every module may use it, and it may not use any of them. Architecture tests enforce this, and also check that every company-owned model is limited to one company.
 
 ## Main flow
 
@@ -64,8 +64,9 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | `invitations` | `email`, `role`, `token_hash`, `expires_at`, `accepted_at` |
 | `customers` | `name`, `email`. Email is unique within a company |
 | `tickets` | `customer_id`, `assigned_membership_id`, `number`, `subject`, `status`, `priority`, `first_response_due_at`, `first_responded_at`, `escalated_at`. Number is unique within a company |
-| `ticket_messages` | `ticket_id`, `customer_id` or `membership_id`, `body` |
-| `ticket_events` | `ticket_id`, `type`, `actor`, `data`. Append-only history |
+| `ticket_messages` | `ticket_id`, `author_type`, `author_name`, `membership_id`, `body`. The name is copied, so messages stay readable after an agent leaves |
+| `ticket_settings` | `assignment_mode`. One row per company |
+| `ticket_events` | `ticket_id`, `type`, `actor_name`, `data`. Append-only history |
 | `articles` | `title`, `body`, `status` (draft, published), `content_hash`, `indexed_at` |
 | `article_chunks` | `article_id`, `position`, `content`, `embedding vector(1536)`. HNSW index |
 | `ai_drafts` | `ticket_id`, `message_id`, `status`, `body`, `provider`, `model`, token counts, `reviewed_by`, `reviewed_at`. Unique per message |
@@ -83,14 +84,16 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Queued jobs losing the company | The current company is kept in Laravel's `Context`, which is copied into each queued job and restored before it runs |
 | A removed member still having a page open | The membership check runs again on every Livewire action, not only when the page loads |
 | Two admins demoting each other at once | Team changes lock the company row, so a company always keeps at least one admin |
-| Two agents replying at once | Approval locks the ticket row and rechecks the draft. The second agent sees that it has already been handled |
+| Two agents replying at once | Each reply says which message the agent last saw. The ticket row is locked, and the reply is held back if a newer message exists. Draft approval will use the same check |
+| Two tickets getting the same number | Opening a ticket locks the company row, and a unique index backs it up |
+| Customers without passwords | An emailed link signs them in. It is signed, works once and expires after 30 minutes. Opening it only shows a button, so mail scanners cannot use it up |
 | Customer writes again while a draft is waiting | The old draft becomes `superseded` and cannot be approved |
 | The same job running twice | The unique `message_id` on `ai_drafts` prevents a second draft for the same message |
 | AI making up an answer | No draft below a similarity threshold, sources shown beside each draft, and human approval always required |
 | Instructions hidden in a customer's message | The message is treated as untrusted text. The AI has no tools that can change data, and search is limited to the company before the AI sees anything |
 | AI service slow or down | Queued work with timeouts, retries and backoff, plus a backup provider through the AI SDK |
 | Invalid status changes | One status enum defines the allowed moves, and every change goes through it |
-| Different ways to assign tickets | An `AssignmentStrategy` interface with manual and least-busy versions |
+| Different ways to assign tickets | An `AssignmentStrategy` interface with manual and least-busy versions, chosen by each company's admin |
 
 **Queue and cache:** PostgreSQL to begin with, so there is one less service to run. Redis can replace it through configuration if load requires it.
 
@@ -114,7 +117,7 @@ Each milestone ends with passing tests and a working app.
 |---|---|---|
 | 1 ✅ | **Foundation:** Laravel, Docker, PostgreSQL, Pest, PHPStan, Pint, GitHub Actions | One command starts the app, and checks run on every push |
 | 2 ✅ | **Tenancy:** sign-up, invitations, roles, company context | Tests prove company A cannot read, change or link to company B's data |
-| 3 | **Tickets:** portal, agent inbox, replies, assignment, history | A customer and an agent can complete a ticket without AI |
+| 3 ✅ | **Tickets:** portal, agent inbox, replies, assignment, history | A customer and an agent can complete a ticket without AI |
 | 4 | **Live updates:** Reverb and private channels | Replies appear without a refresh, and unauthorized users cannot join a channel |
 | 5 | **Knowledge:** articles, chunking, embeddings, search | A question returns the right article, and only from that company |
 | 6 | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
