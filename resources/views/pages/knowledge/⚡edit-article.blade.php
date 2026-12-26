@@ -2,7 +2,10 @@
 
 use App\Modules\Knowledge\Actions\SaveArticle;
 use App\Modules\Knowledge\Models\Article;
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\CurrentOrganization;
 use Flux\Flux;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -42,8 +45,16 @@ new class extends Component {
         $this->redirectRoute('articles.index', navigate: true);
     }
 
+    #[Computed]
+    public function organization(): Organization
+    {
+        return app(CurrentOrganization::class)->get();
+    }
+
     public function delete(): void
     {
+        $this->authorize('manageArticles', $this->organization);
+
         Article::query()->findOrFail($this->articleId)->delete();
 
         Flux::toast(variant: 'success', text: __('Article deleted.'));
@@ -66,7 +77,7 @@ new class extends Component {
 
         <div class="flex flex-wrap justify-between gap-3">
             <x-ui.button variant="primary" type="submit">{{ __('Save article') }}</x-ui.button>
-            @if ($articleId)
+            @if ($articleId && auth()->user()->can('manageArticles', $this->organization))
                 <x-ui.button variant="quiet" class="text-bad!" wire:click="delete" :wire:confirm="__('Delete this article? The AI will stop using it.')">{{ __('Delete article') }}</x-ui.button>
             @endif
         </div>

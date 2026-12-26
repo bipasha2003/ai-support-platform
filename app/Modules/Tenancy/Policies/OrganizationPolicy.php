@@ -13,6 +13,14 @@ class OrganizationPolicy
         return $user->roleIn($organization) === Role::Admin;
     }
 
+    /**
+     * Delete articles and decide on suggested ones. Everyone on the team can write and edit.
+     */
+    public function manageArticles(User $user, Organization $organization): bool
+    {
+        return $user->roleIn($organization) === Role::Admin;
+    }
+
     public function manageSettings(User $user, Organization $organization): bool
     {
         return $user->roleIn($organization) === Role::Admin;

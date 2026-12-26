@@ -7,6 +7,8 @@ use App\Modules\Knowledge\Jobs\IndexArticle;
 use App\Modules\Knowledge\Models\Article;
 use App\Modules\Knowledge\Models\ArticleChunk;
 use App\Modules\Knowledge\Support\ArticleSplitter;
+use App\Modules\Tenancy\Enums\Role;
+use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Models\Organization;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Embeddings;
@@ -100,7 +102,7 @@ test('one very long paragraph is still split', function () {
     expect(max(array_map(mb_strlen(...), $pieces)))->toBeLessThanOrEqual(900);
 });
 
-test('staff can write, edit and delete articles on their own pages only', function () {
+test('staff can write and edit articles, on their own company\'s pages only', function () {
     Livewire::actingAs($this->user)->test('pages::knowledge.edit-article')
         ->set('title', 'Refund policy')->set('body', 'You can get a refund.')->call('save')->assertHasNoErrors();
 
@@ -112,7 +114,17 @@ test('staff can write, edit and delete articles on their own pages only', functi
     $other = Organization::factory()->withAdmin($stranger)->create();
     $this->actingAs($stranger)->get("/o/{$other->slug}/articles/{$article->id}")->assertNotFound();
 
-    enterCompany($this->company);
-    Livewire::actingAs($this->user)->test('pages::knowledge.edit-article', ['articleId' => $article->id])->call('delete');
+});
+
+test('only admins can delete articles', function () {
+    $article = ($this->write)('Refund policy', 'You can get a refund.');
+    $admin = User::factory()->create();
+    Membership::create(['user_id' => $admin->id, 'role' => Role::Admin]);
+    $pageAs = fn (User $user) => Livewire::actingAs($user)->test('pages::knowledge.edit-article', ['articleId' => $article->id]);
+
+    $pageAs($this->user)->assertDontSee('Delete article')->call('delete')->assertForbidden();
+    expect(Article::count())->toBe(1);
+
+    $pageAs($admin)->assertSee('Delete article')->call('delete');
     expect(Article::count())->toBe(0)->and(ArticleChunk::count())->toBe(0);
 });
