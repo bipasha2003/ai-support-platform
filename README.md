@@ -4,7 +4,7 @@
 
 A multi-tenant customer support platform built with Laravel 13. AI drafts replies from each company's own help articles, and a support agent reviews every draft before it is sent.
 
-> **Status:** in development. Sign-up, login and the project foundation work today. Tickets and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
+> **Status:** in development. Companies, staff invitations and roles work today. Tickets and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
 
 ## How it will work
 
@@ -26,7 +26,13 @@ cd ai-support-platform
 docker compose up -d
 ```
 
-The first start downloads images and packages, so it takes a few minutes.
+The first start downloads images and packages, so it takes a few minutes. Then add two demo companies:
+
+```shell
+docker compose exec app php artisan db:seed
+```
+
+Log in as `priya@shoekart.test` (admin), `arjun@shoekart.test` (agent) or `meera@greengrocer.test` (another company). Every password is `password`.
 
 | Address | What it is |
 |---|---|
@@ -35,6 +41,18 @@ The first start downloads images and packages, so it takes a few minutes.
 | `localhost:5434` | PostgreSQL (`support` / `secret`) |
 
 If your user ID is not 1000, start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d --build`.
+
+## Keeping companies apart
+
+Every company shares one database, so separation is enforced in several places:
+
+- Queries are limited to the current company, and **fail** if no company is set.
+- Saving or deleting another company's record is refused.
+- Composite foreign keys stop the database itself from linking two companies' records.
+- Queued jobs carry their company with them.
+- Another company's address returns the same 404 as one that does not exist.
+
+The tests in [`tests/Feature/Tenancy`](tests/Feature/Tenancy) try to break each of these rules.
 
 ## Checks
 

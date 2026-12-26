@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Modules\Tenancy\Enums\Role;
+use App\Modules\Tenancy\Models\Organization;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -44,6 +47,24 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Every company this user works for. Read through the pivot table, so it
+     * works before a current company has been chosen.
+     *
+     * @return BelongsToMany<Organization, $this>
+     */
+    public function organizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class, 'memberships')->withTimestamps();
+    }
+
+    public function roleIn(Organization $organization): ?Role
+    {
+        $role = $this->organizations()->whereKey($organization->id)->value('memberships.role');
+
+        return is_string($role) ? Role::from($role) : null;
     }
 
     /**

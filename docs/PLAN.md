@@ -2,7 +2,7 @@
 
 ## Goal
 
-A deployed demo in which a customer opens a ticket, AI drafts a sourced reply, an agent approves it, and the customer sees it live. Two demo companies prove that their data stays separate.
+A working app in which a customer opens a ticket, AI drafts a sourced reply, an agent approves it, and the customer sees it live. Two demo companies prove that their data stays separate.
 
 ## Scope
 
@@ -80,7 +80,9 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Problem | Decision |
 |---|---|
 | One company seeing another's data | A shared database with a global scope that throws when no company is set. Composite foreign keys on `organization_id` stop cross-company links in the database itself |
-| Queued jobs losing the company | Each job carries `organization_id`, and job middleware sets and clears the context |
+| Queued jobs losing the company | The current company is kept in Laravel's `Context`, which is copied into each queued job and restored before it runs |
+| A removed member still having a page open | The membership check runs again on every Livewire action, not only when the page loads |
+| Two admins demoting each other at once | Team changes lock the company row, so a company always keeps at least one admin |
 | Two agents replying at once | Approval locks the ticket row and rechecks the draft. The second agent sees that it has already been handled |
 | Customer writes again while a draft is waiting | The old draft becomes `superseded` and cannot be approved |
 | The same job running twice | The unique `message_id` on `ai_drafts` prevents a second draft for the same message |
@@ -110,28 +112,22 @@ Each milestone ends with passing tests and a working app.
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | **Foundation:** Laravel, Docker, PostgreSQL, Pest, PHPStan, Pint, GitHub Actions | One command starts the app, and checks run on every push |
-| 2 | **Tenancy:** sign-up, invitations, roles, company context | Tests prove company A cannot read, change or link to company B's data |
+| 1 ✅ | **Foundation:** Laravel, Docker, PostgreSQL, Pest, PHPStan, Pint, GitHub Actions | One command starts the app, and checks run on every push |
+| 2 ✅ | **Tenancy:** sign-up, invitations, roles, company context | Tests prove company A cannot read, change or link to company B's data |
 | 3 | **Tickets:** portal, agent inbox, replies, assignment, history | A customer and an agent can complete a ticket without AI |
 | 4 | **Live updates:** Reverb and private channels | Replies appear without a refresh, and unauthorized users cannot join a channel |
 | 5 | **Knowledge:** articles, chunking, embeddings, search | A question returns the right article, and only from that company |
 | 6 | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
 | 7 | **Deadlines:** first-response target, scheduler, alerts | An overdue ticket alerts the admins exactly once |
-| 8 | **Launch:** demo data, deployment, screenshots, README | A visitor can try the live demo from the README |
+| 8 | **Finish:** demo data, screenshots, short demo video, README | A visitor understands the app from the README and can run it with one command |
 
 Automated tests use the AI SDK's fakes, so they need no API key and cost nothing.
 
 ## Hosting
 
-The app needs a web process, an always-on queue worker, a scheduler and a WebSocket server.
+Not decided. Version 1 runs locally with Docker, and hosting is not needed to finish it.
 
-| Option | Fit |
-|---|---|
-| **Oracle Cloud Always Free** (chosen) | An ARM server with 2 CPUs and 12 GB of memory runs all four with Docker, at no cost. We maintain the server ourselves |
-| **Laravel Cloud** | Offers all four, plus PostgreSQL. Paid, with a starter plan. This is the fallback |
-| **Vercel** | Can run the web part in a container. Workers would need Vercel Daemons, which are in beta, and Reverb would probably need a separate host |
-
-Every Docker image must support ARM. The first deployment happens after milestone 3, and milestone 8 finishes the public demo. Oracle may reclaim servers it considers idle, so the database needs backups stored elsewhere.
+A host must run a web process, an always-on queue worker, a scheduler and a WebSocket server. The Docker images support both x86 and ARM, so most options stay open.
 
 ## Git workflow
 

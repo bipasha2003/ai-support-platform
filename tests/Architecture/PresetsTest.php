@@ -4,4 +4,5 @@ arch()->preset()->php();
 
 arch()->preset()->security();
 
-arch()->preset()->laravel();
+// Modules keep their models, controllers and mail together, unlike Laravel's default folders.
+arch()->preset()->laravel()->ignoring('App\Modules');

@@ -1,3 +1,7 @@
+@php
+    $currentOrganization = app(\App\Modules\Tenancy\Support\CurrentOrganization::class);
+    $organization = $currentOrganization->isSet() ? $currentOrganization->get() : null;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
@@ -11,22 +15,23 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
+                @if ($organization)
+                    <flux:sidebar.group :heading="$organization->name" class="grid">
+                        <flux:sidebar.item icon="home" :href="route('organizations.show')" :current="request()->routeIs('organizations.show')" wire:navigate>
+                            {{ __('Overview') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="users" :href="route('team.index')" :current="request()->routeIs('team.index')" wire:navigate>
+                            {{ __('Team') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endif
             </flux:sidebar.nav>
 
             <flux:spacer />
 
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
+                <flux:sidebar.item icon="building-office" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                    {{ __('Your companies') }}
                 </flux:sidebar.item>
             </flux:sidebar.nav>
 

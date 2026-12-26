@@ -2,7 +2,10 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
+use App\Modules\Tenancy\Actions\LeaveAllOrganizations;
+use App\Modules\Tenancy\Exceptions\TenancyRuleViolation;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 new class extends Component {
@@ -13,13 +16,25 @@ new class extends Component {
     /**
      * Delete the currently authenticated user.
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(Logout $logout, LeaveAllOrganizations $leave): void
     {
         $this->validate([
             'password' => $this->currentPasswordRules(),
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        try {
+            DB::transaction(function () use ($logout, $leave) {
+                $user = Auth::user();
+
+                $leave->handle($user);
+                $logout();
+                $user->delete();
+            });
+        } catch (TenancyRuleViolation $violation) {
+            $this->addError('password', $violation->getMessage());
+
+            return;
+        }
 
         $this->redirect('/', navigate: true);
     }
@@ -31,7 +46,7 @@ new class extends Component {
             <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>
 
             <flux:subheading>
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                {{ __('Your account and any company where you are the only member will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
             </flux:subheading>
         </div>
 

@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Modules\Tenancy\Policies;
+
+use App\Models\User;
+use App\Modules\Tenancy\Enums\Role;
+use App\Modules\Tenancy\Models\Organization;
+
+class OrganizationPolicy
+{
+    public function manageMembers(User $user, Organization $organization): bool
+    {
+        return $user->roleIn($organization) === Role::Admin;
+    }
+}
