@@ -24,7 +24,7 @@ test('security settings page can be rendered', function () {
     $response->assertOk();
 
     $response->assertSee('Two-factor authentication');
-    $response->assertSee('Enable 2FA');
+    $response->assertSee('Turn on');
 });
 
 test('security settings page requires password confirmation when enabled', function () {

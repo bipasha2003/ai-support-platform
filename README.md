@@ -1,22 +1,23 @@
-# AI Support Platform
+# Nextup
 
 [![checks](https://github.com/bipasha2003/ai-support-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/bipasha2003/ai-support-platform/actions/workflows/tests.yml)
 
-A multi-tenant customer support platform built with Laravel 13. AI drafts replies from each company's own help articles, and a support agent reviews every draft before it is sent.
+A customer support platform for many companies, built with Laravel 13. AI drafts replies from each company's own help articles, and a person checks every reply before it is sent.
 
-> **Status:** in development. Companies, staff roles, the customer portal and tickets with live updates work today. Help articles and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
+![A ticket with a suggested reply and the article it is based on](docs/images/ticket.png)
 
-## How it will work
+## What it does
 
-1. A company signs up, invites its support agents and writes help articles.
-2. A customer opens a ticket.
-3. The platform finds the relevant articles and drafts a reply that lists its sources.
-4. An agent edits, approves or rejects the draft.
-5. The customer sees the approved reply live, without refreshing the page.
+- **Customers** ask questions on their company's help page. They sign in with a 6-digit code sent by email, so there is no password.
+- **AI** finds the matching help articles by meaning and drafts a reply that names its sources. If no article covers the question, it says so instead of guessing.
+- **Agents** edit, send or dismiss the draft. New messages appear live, and a reply is held back if someone else wrote first.
+- **Admins** invite the team, set a first-reply deadline and get an email when a ticket misses it.
 
-Each company can only reach its own data.
+| Inbox | Help articles |
+|---|---|
+| ![Inbox with numbered tickets](docs/images/inbox.png) | ![Help articles and question test](docs/images/articles.png) |
 
-## Run it locally
+## Run it
 
 You need Docker with Docker Compose. PHP and Node are not required.
 
@@ -24,37 +25,74 @@ You need Docker with Docker Compose. PHP and Node are not required.
 git clone https://github.com/bipasha2003/ai-support-platform.git
 cd ai-support-platform
 docker compose up -d
-```
-
-The first start downloads images and packages, so it takes a few minutes. Then add two demo companies with tickets:
-
-```shell
 docker compose exec app php artisan db:seed
 ```
 
-Log in as `priya@shoekart.test` (admin), `arjun@shoekart.test` (agent) or `meera@greengrocer.test` (another company). Every password is `password`. Customers have no password: enter `rahul@example.test` in the portal and open the link in Mailpit.
+The first start downloads about 6 GB, mostly the AI. The app opens before that finishes, and drafts begin once the AI is ready.
 
 | Address | What it is |
 |---|---|
 | http://localhost:8000 | The app, for support staff |
-| http://localhost:8000/help/shoekart | ShoeKart's customer portal (after adding the demo data) |
-| http://localhost:8026 | Mailpit, which catches every email the app sends |
-| `localhost:8081` | Reverb, which sends live updates to open pages |
-| `localhost:5434` | PostgreSQL (`support` / `secret`) |
+| http://localhost:8000/help/shoekart | A customer help page |
+| http://localhost:8026 | Mailpit, which catches every email |
+
+| Demo login | Role |
+|---|---|
+| `priya@shoekart.test` | Admin of ShoeKart |
+| `arjun@shoekart.test` | Agent at ShoeKart |
+| `meera@greengrocer.test` | Admin of another company |
+
+Every password is `password`. Customers use any email address and the code from Mailpit.
 
 If your user ID is not 1000, start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d --build`.
 
-## Keeping companies apart
+## How it is built
 
-Every company shares one database, so separation is enforced in several places:
+One Laravel app split into four modules. Architecture tests fail the build if a module uses something it should not.
 
-- Queries are limited to the current company, and **fail** if no company is set.
-- Saving or deleting another company's record is refused.
-- Composite foreign keys stop the database itself from linking two companies' records.
-- Queued jobs carry their company with them.
-- Another company's address returns the same 404 as one that does not exist.
+```mermaid
+flowchart LR
+    Assist[Assist: AI drafts] --> Tickets[Tickets: portal, inbox, deadlines]
+    Assist --> Knowledge[Knowledge: articles, search]
+    Tickets --> Tenancy[Tenancy: companies, team, roles]
+    Knowledge --> Tenancy
+```
 
-The tests in [`tests/Feature/Tenancy`](tests/Feature/Tenancy) and [`tests/Feature/Tickets`](tests/Feature/Tickets) try to break each of these rules.
+Problems worth reading about:
+
+| Problem | Where to look |
+|---|---|
+| Keeping companies apart, in queries, writes, jobs and the database | [`BelongsToOrganization`](app/Modules/Tenancy/Models/Concerns/BelongsToOrganization.php), [`IsolationTest`](tests/Feature/Tenancy/IsolationTest.php) |
+| Two agents answering at the same moment | [`ReplyAsAgent`](app/Modules/Tickets/Actions/ReplyAsAgent.php) |
+| Stopping the AI from making things up | [`GenerateDraft`](app/Modules/Assist/Jobs/GenerateDraft.php), [`DraftTest`](tests/Feature/Assist/DraftTest.php) |
+| Live updates that cannot leak private text | [`TicketChanged`](app/Modules/Tickets/Events/TicketChanged.php) |
+| One-time codes that cannot be guessed | [`EmailCodes`](app/Support/EmailCodes.php) |
+| Different ways to assign tickets (Strategy pattern) | [`Assignment`](app/Modules/Tickets/Assignment) |
+
+The [plan](docs/PLAN.md) lists every design decision and the database tables.
+
+## How the AI is kept honest
+
+1. Only the company's own articles that are close in meaning to the question are given to the AI. If there are none, it is not asked.
+2. The AI writes the reply first and then says whether the articles answer the question. Asking in the other order made a small model refuse questions it could answer.
+3. The app compares every sentence with the articles. Unsupported sentences are removed, and the matching articles become the sources.
+4. A person reads the draft and sends it.
+
+In a small manual test with the demo articles and `qwen2.5:3b`, 6 of 6 answerable questions got a correct draft, and 5 of 5 others were refused, including an attempt to override the instructions. This is not a guarantee: a well-worded invention can still pass step 3, which is why step 4 exists.
+
+## Settings
+
+Copy nothing by hand: the first start creates `.env` from [`.env.example`](.env.example).
+
+**Real email:** fill in the `MAIL_` lines, then check them with:
+
+```shell
+docker compose exec app php artisan mail:test you@example.com
+```
+
+Demo addresses ending in `.test` are then skipped, because they do not exist.
+
+**AI:** `AI_PROVIDER=ollama` is free and runs on your machine. To use Gemini, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`, then run `docker compose exec app php artisan knowledge:reindex`.
 
 ## Checks
 
@@ -62,8 +100,8 @@ The tests in [`tests/Feature/Tenancy`](tests/Feature/Tenancy) and [`tests/Featur
 docker compose exec app composer test
 ```
 
-This runs Pint (code style), PHPStan (static analysis) and Pest (tests). GitHub Actions runs the same checks on every push to `master`.
+This runs Pint, PHPStan and Pest. GitHub Actions runs the same checks on every push. The tests use a fake AI, so they need no key and cost nothing.
 
 ## Stack
 
-Laravel 13, PHP 8.4, FrankenPHP, Livewire 4, PostgreSQL 17 with pgvector, Pest, PHPStan, Docker and GitHub Actions. Live updates use Reverb. A later milestone adds the Laravel AI SDK.
+Laravel 13, PHP 8.4, Livewire 4, Laravel AI SDK, Reverb, PostgreSQL 17 with pgvector, FrankenPHP, Tailwind CSS 4, Pest, PHPStan, Docker and GitHub Actions.

@@ -29,7 +29,7 @@ use Livewire\Livewire;
 beforeEach(function () {
     Mail::fake();
     fakeMeanings();
-    ReplyDrafter::fake(fn () => ['can_answer' => true, 'article_numbers' => [1], 'reply' => 'Yes, within 15 days.']);
+    ReplyDrafter::fake(fn () => ['can_answer' => true, 'reply' => 'Yes, a refund is possible within 15 days.']);
 
     $this->user = User::factory()->create(['name' => 'Arjun']);
     $this->company = Organization::factory()->withMember($this->user)->create(['name' => 'ShoeKart']);
@@ -48,7 +48,7 @@ test('a question gets a draft with its source, and nothing is sent', function ()
     $draft = AiDraft::sole();
 
     expect($draft->status)->toBe(DraftStatus::Ready)
-        ->and($draft->body)->toBe('Yes, within 15 days.')
+        ->and($draft->body)->toBe('Yes, a refund is possible within 15 days.')
         ->and($draft->sources()->pluck('title')->all())->toBe(['Refund policy'])
         ->and($ticket->messages()->count())->toBe(1);
 
@@ -69,16 +69,24 @@ test('unreliable answers are not shown', function (array $answer) {
     expect(AiDraft::sole())->status->toBe(DraftStatus::NoAnswer)->body->toBeNull()
         ->and(AiDraftSource::count())->toBe(0);
 })->with([
-    'the AI says it cannot answer' => [['can_answer' => false, 'article_numbers' => [1], 'reply' => 'Maybe?']],
-    'no source is named' => [['can_answer' => true, 'article_numbers' => [], 'reply' => 'Yes!']],
-    'the source does not exist' => [['can_answer' => true, 'article_numbers' => [9], 'reply' => 'Yes!']],
-    'the reply is empty' => [['can_answer' => true, 'article_numbers' => [1], 'reply' => '  ']],
+    'the AI says it cannot answer' => [['can_answer' => false, 'reply' => 'Maybe a refund?']],
+    'the answer itself is not supported' => [['can_answer' => true, 'reply' => 'You get a free phone! A refund is possible too.']],
+    'the reply is empty' => [['can_answer' => true, 'reply' => '  ']],
 ]);
+
+test('sentences that no article supports are removed', function () {
+    ReplyDrafter::fake([['can_answer' => true, 'reply' => 'A refund is possible within 15 days. You also get a free phone! Refund requests are free.']]);
+    ($this->ask)();
+
+    expect(AiDraft::sole())->status->toBe(DraftStatus::Ready)
+        ->body->toBe('A refund is possible within 15 days. Refund requests are free.')
+        ->and(AiDraftSource::count())->toBe(1);
+});
 
 test('an agent can edit and send a draft', function () {
     $ticket = ($this->ask)();
 
-    ($this->panel)($ticket)->assertSet('body', 'Yes, within 15 days.')->assertSee('Refund policy')
+    ($this->panel)($ticket)->assertSet('body', 'Yes, a refund is possible within 15 days.')->assertSee('Refund policy')
         ->set('body', 'Yes! Within 15 days of delivery.')->call('send')->assertHasNoErrors()->assertDispatched('draft-sent')->assertDontSee('Suggested reply');
 
     expect($ticket->messages()->latest('id')->first())->body->toBe('Yes! Within 15 days of delivery.')->author_name->toBe('Arjun')
@@ -125,7 +133,7 @@ test('a slow answer to an old message is thrown away', function () {
     ReplyDrafter::fake(function () {
         AiDraft::query()->update(['status' => DraftStatus::Superseded]);
 
-        return ['can_answer' => true, 'article_numbers' => [1], 'reply' => 'Too late'];
+        return ['can_answer' => true, 'reply' => 'Too late'];
     });
     ($this->ask)();
 
@@ -171,12 +179,12 @@ test('drafts belong to one company', function () {
     $other = Organization::factory()->withAdmin($stranger)->create();
     enterCompany($other);
 
-    Livewire::actingAs($stranger)->test('pages::assist.draft-panel', ['ticketId' => $ticket->id])->assertDontSee('Yes, within 15 days.');
+    Livewire::actingAs($stranger)->test('pages::assist.draft-panel', ['ticketId' => $ticket->id])->assertDontSee('Yes, a refund is possible within 15 days.');
 });
 
 test('customers never see a draft', function () {
     $ticket = ($this->ask)();
     app(CurrentCustomer::class)->signIn($this->customer);
 
-    $this->get(route('portal.tickets.show', $ticket->number))->assertOk()->assertSee('Can I get a refund?')->assertDontSee('Yes, within 15 days.');
+    $this->get(route('portal.tickets.show', $ticket->number))->assertOk()->assertSee('Can I get a refund?')->assertDontSee('Yes, a refund is possible within 15 days.');
 });

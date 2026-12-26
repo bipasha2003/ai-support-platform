@@ -44,6 +44,11 @@
                         </a>
                     @endforeach
                 </nav>
+            @elseif (! request()->routeIs('dashboard', 'organizations.create'))
+                <a href="{{ route('dashboard') }}" wire:navigate class="flex min-h-11 items-center gap-3 rounded-md px-3 font-medium hover:bg-white/10">
+                    <flux:icon name="arrow-left" class="size-5" />
+                    {{ __('Back to your company') }}
+                </a>
             @endif
 
             <div class="mt-auto pt-4">

@@ -90,7 +90,7 @@ new #[Title('Security settings')] class extends Component {
 }; ?>
 
 <section class="w-full">
-    <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
+    <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Use a long password that you do not use anywhere else.')">
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <x-ui.input
                 wire:model="current_password"
@@ -121,7 +121,7 @@ new #[Title('Security settings')] class extends Component {
 
             <div class="flex items-center gap-4">
                 <x-ui.button variant="primary" type="submit" data-test="update-password-button">
-                    {{ __('Save') }}
+                    {{ __('Save password') }}
                 </x-ui.button>
             </div>
         </form>
@@ -129,13 +129,12 @@ new #[Title('Security settings')] class extends Component {
         @if ($canManageTwoFactor)
             <section class="mt-12">
                 <x-ui.heading>{{ __('Two-factor authentication') }}</x-ui.heading>
-                <x-ui.text>{{ __('Manage your two-factor authentication settings') }}</x-ui.text>
 
                 <div class="flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
                     @if ($twoFactorEnabled)
                         <div class="space-y-4">
                             <x-ui.text>
-                                {{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}
+                                {{ __('You need a code from your authenticator app each time you log in.') }}
                             </x-ui.text>
 
                             <div class="flex justify-start">
@@ -143,7 +142,7 @@ new #[Title('Security settings')] class extends Component {
                                     variant="danger"
                                     wire:click="disable"
                                 >
-                                    {{ __('Disable 2FA') }}
+                                    {{ __('Turn off') }}
                                 </x-ui.button>
                             </div>
 
@@ -152,7 +151,7 @@ new #[Title('Security settings')] class extends Component {
                     @else
                         <div class="space-y-4">
                             <x-ui.text>
-                                {{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}
+                                {{ __('Ask for a code from an authenticator app on your phone each time you log in.') }}
                             </x-ui.text>
 
                             <flux:modal.trigger name="two-factor-setup-modal">
@@ -160,7 +159,7 @@ new #[Title('Security settings')] class extends Component {
                                     variant="primary"
                                     wire:click="$dispatch('start-two-factor-setup')"
                                 >
-                                    {{ __('Enable 2FA') }}
+                                    {{ __('Turn on') }}
                                 </x-ui.button>
                             </flux:modal.trigger>
 

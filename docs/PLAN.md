@@ -89,7 +89,7 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Customers without passwords | A 6-digit code is emailed. It works once, for 10 minutes and 5 guesses, and only its keyed hash is stored. Staff confirm their address the same way |
 | Customer writes again while a draft is waiting | The old draft becomes `superseded` and cannot be approved |
 | The same job running twice | The unique `message_id` on `ai_drafts` prevents a second draft for the same message |
-| AI making up an answer | The AI is not asked unless an article is similar enough. A draft that names no real source is dropped. Sources are shown beside each draft, and a person must send it |
+| AI making up an answer | The AI is not asked unless an article is similar enough. The app then compares every sentence of the draft with the articles and removes what they do not support. Without support for the first sentence, the draft is dropped. A person must send it |
 | Instructions hidden in a customer's message | The message is treated as untrusted text. The AI has no tools that can change data, and search is limited to the company before the AI sees anything |
 | AI service slow or down | Queued work with timeouts, retries and backoff, plus a backup provider through the AI SDK |
 | Private data leaking through live updates | A live message only says which ticket number changed. Each page then loads it through the normal access checks |

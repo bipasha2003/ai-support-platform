@@ -70,12 +70,10 @@ class GenerateDraft implements ShouldQueue
             provider: array_filter([config('ai.default'), config('assist.fallback_provider')]),
         );
 
-        // Only accept sources that were really given to the AI.
-        $sources = array_values(array_intersect_key($matches, array_flip(
-            array_map(fn (mixed $number) => (int) $number - 1, (array) $response['article_numbers']),
-        )));
-        $reply = trim((string) $response['reply']);
-        $answered = $response['can_answer'] === true && $reply !== '' && $sources !== [];
+        [$reply, $sources] = $response['can_answer'] === true
+            ? $this->keepSupported($articles, (string) $response['reply'], $matches)
+            : ['', []];
+        $answered = $reply !== '';
 
         $this->finish(function (AiDraft $draft) use ($response, $answered, $reply, $sources): void {
             $draft->update([
@@ -89,7 +87,7 @@ class GenerateDraft implements ShouldQueue
 
             $draft->sources()->delete();
 
-            foreach ($answered ? $sources : [] as $source) {
+            foreach ($sources as $source) {
                 $draft->sources()->create([
                     'article_id' => $source->articleId,
                     'title' => $source->title,
@@ -122,6 +120,38 @@ class GenerateDraft implements ShouldQueue
         });
     }
 
+    /**
+     * Compare each sentence with the articles, and keep only what they support.
+     *
+     * The AI is not asked for its sources, because it can name wrong ones. The
+     * first sentence holds the answer, so without support for it nothing is kept.
+     *
+     * @param  list<ArticleMatch>  $given
+     * @return array{string, list<ArticleMatch>} The reply and the articles behind it
+     */
+    private function keepSupported(ArticleSearch $articles, string $reply, array $given): array
+    {
+        $givenIds = array_map(fn (ArticleMatch $match) => $match->articleId, $given);
+        $kept = [];
+        $sources = [];
+
+        foreach (preg_split('/(?<=[.!?।])\s+/u', trim($reply), flags: PREG_SPLIT_NO_EMPTY) ?: [] as $index => $sentence) {
+            $match = $articles->search($sentence, limit: 1)[0] ?? null;
+            $supported = $match !== null
+                && $match->similarity >= config('assist.minimum_support')
+                && in_array($match->articleId, $givenIds, true);
+
+            if ($supported) {
+                $kept[] = $sentence;
+                $sources[$match->articleId] ??= $match;
+            } elseif ($index === 0) {
+                return ['', []];
+            }
+        }
+
+        return [implode(' ', $kept), array_values($sources)];
+    }
+
     /** @param Collection<int, TicketMessage> $messages */
     private function question(Ticket $ticket, Collection $messages): string
     {
@@ -138,7 +168,7 @@ class GenerateDraft implements ShouldQueue
     private function prompt(Ticket $ticket, Collection $messages, array $matches): string
     {
         $articles = collect($matches)
-            ->map(fn (ArticleMatch $match, int $index) => 'Article '.($index + 1).": {$match->title}\n{$match->excerpt}")
+            ->map(fn (ArticleMatch $match) => "{$match->title}\n{$match->excerpt}")
             ->implode("\n\n");
 
         $conversation = $messages
