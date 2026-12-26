@@ -40,6 +40,7 @@ class TicketEvent extends Model
             TicketEventType::Assigned => $actor === $to
                 ? __(':actor took the ticket', ['actor' => $actor])
                 : __(':actor assigned the ticket to :to', ['actor' => $actor, 'to' => $to]),
+            TicketEventType::Overdue => __('No reply before the deadline, admins were emailed'),
             TicketEventType::Unassigned => __(':actor removed the assignee', ['actor' => $actor]),
         };
     }

@@ -46,26 +46,26 @@ new class extends Component {
 }; ?>
 
 <div
-    class="py-6 space-y-6 border shadow-sm rounded-xl border-zinc-200 dark:border-white/10"
+    class="space-y-6 rounded-md border border-line bg-surface py-6"
     wire:cloak
     x-data="{ showRecoveryCodes: false }"
 >
     <div class="px-6 space-y-2">
         <div class="flex items-center gap-2">
             <flux:icon.lock-closed variant="outline" class="size-4"/>
-            <flux:heading size="lg" level="3">{{ __('2FA recovery codes') }}</flux:heading>
+            <x-ui.heading size="lg" level="3">{{ __('2FA recovery codes') }}</x-ui.heading>
         </div>
-        <flux:text variant="subtle">
+        <x-ui.text>
             {{ __('Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.') }}
-        </flux:text>
+        </x-ui.text>
     </div>
 
     <div class="px-6">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <flux:button
+            <x-ui.button
                 x-show="!showRecoveryCodes"
                 icon="eye"
-                icon:variant="outline"
+                
                 variant="primary"
                 wire:click="viewRecoveryCodes"
                 @click="showRecoveryCodes = true;"
@@ -73,29 +73,29 @@ new class extends Component {
                 aria-controls="recovery-codes-section"
             >
                 {{ __('View recovery codes') }}
-            </flux:button>
+            </x-ui.button>
 
-            <flux:button
+            <x-ui.button
                 x-show="showRecoveryCodes"
                 icon="eye-slash"
-                icon:variant="outline"
+                
                 variant="primary"
                 @click="showRecoveryCodes = false"
                 aria-expanded="true"
                 aria-controls="recovery-codes-section"
             >
                 {{ __('Hide recovery codes') }}
-            </flux:button>
+            </x-ui.button>
 
             @if (filled($recoveryCodes))
-                <flux:button
+                <x-ui.button
                     x-show="showRecoveryCodes"
                     icon="arrow-path"
-                    variant="filled"
+                    variant="secondary"
                     wire:click="regenerateRecoveryCodes"
                 >
                     {{ __('Regenerate codes') }}
-                </flux:button>
+                </x-ui.button>
             @endif
         </div>
 
@@ -108,12 +108,12 @@ new class extends Component {
         >
             <div class="mt-3 space-y-3">
                 @error('recoveryCodes')
-                    <flux:callout variant="danger" icon="x-circle" heading="{{$message}}"/>
+                    <x-ui.notice tone="bad">{{ $message }}</x-ui.notice>
                 @enderror
 
                 @if (filled($recoveryCodes))
                     <div
-                        class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-zinc-100 dark:bg-white/5"
+                        class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-paper"
                         role="list"
                         aria-label="{{ __('Recovery codes') }}"
                     >
@@ -127,9 +127,9 @@ new class extends Component {
                             </div>
                         @endforeach
                     </div>
-                    <flux:text variant="subtle" class="text-xs">
+                    <x-ui.text class="text-xs">
                         {{ __('Each recovery code can be used once to access your account and will be removed after use. If you need more, click Regenerate codes above.') }}
-                    </flux:text>
+                    </x-ui.text>
                 @endif
             </div>
         </div>

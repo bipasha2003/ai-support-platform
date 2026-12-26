@@ -59,13 +59,16 @@ enum TicketStatus: string
         };
     }
 
-    public function color(): string
+    /**
+     * The badge style. Yellow always means the customer is waiting for the team.
+     */
+    public function tone(): string
     {
         return match ($this) {
-            self::Open => 'blue',
-            self::Pending => 'amber',
-            self::Resolved => 'green',
-            self::Closed => 'zinc',
+            self::Open => 'stub',
+            self::Pending => 'brand',
+            self::Resolved => 'good',
+            self::Closed => 'neutral',
         };
     }
 }

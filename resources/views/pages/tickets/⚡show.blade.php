@@ -49,6 +49,12 @@ new class extends Component {
         $this->showNewMessages();
     }
 
+    #[On('draft-sent')]
+    public function refreshTicket(): void
+    {
+        unset($this->ticket);
+    }
+
     #[On('live-updates-resumed')]
     public function showNewMessages(): void
     {
@@ -135,82 +141,99 @@ new class extends Component {
     }
 }; ?>
 
-<section class="space-y-6">
-    <div class="space-y-2">
-        <flux:link :href="route('tickets.index')" class="mb-3 inline-block text-sm" wire:navigate>{{ __('All tickets') }}</flux:link>
-        <flux:heading size="xl" level="1" class="break-words">{{ $this->ticket->subject }}</flux:heading>
-        <flux:text>#{{ $this->ticket->number }}, {{ $this->ticket->customer->displayName() }} ({{ $this->ticket->customer->email }})</flux:text>
-    </div>
+<section class="space-y-8">
+    <x-ui.page-header :title="$this->ticket->subject" :back="route('tickets.index')" :back-label="__('Tickets')">
+        {{ __('Ticket :number from :name', ['number' => $this->ticket->number, 'name' => $this->ticket->customer->displayName()]) }}
+        <span class="break-all">({{ $this->ticket->customer->email }})</span>
+    </x-ui.page-header>
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div class="space-y-4">
-            @foreach ($this->ticket->messages as $message)
-                <x-ticket-message :$message :mine="$message->isFromAgent()" wire:key="message-{{ $message->id }}" />
-            @endforeach
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div class="space-y-6">
+            <div class="space-y-3">
+                @foreach ($this->ticket->messages as $message)
+                    <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :mine="$message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
+                @endforeach
+            </div>
 
             @if ($this->ticket->status === TicketStatus::Closed)
-                <flux:text>{{ __('This ticket is closed. The customer can open a new one.') }}</flux:text>
+                <x-ui.notice tone="brand" icon="lock-closed">{{ __('This ticket is closed. The customer can ask a new question.') }}</x-ui.notice>
             @else
-                <form wire:submit="reply" class="space-y-4 pt-4">
-                    <flux:textarea wire:model="body" :label="__('Reply to :name', ['name' => $this->ticket->customer->displayName()])" rows="5" required maxlength="10000" />
+                <livewire:pages::assist.draft-panel :ticket-id="$this->ticket->id" wire:key="draft-panel" />
+
+                <form wire:submit="reply" class="space-y-4">
+                    <x-ui.textarea wire:model="body" :label="__('Write a reply')" rows="5" required maxlength="10000" />
                     <div class="flex flex-wrap gap-3">
-                        <flux:button variant="primary" type="submit">{{ __('Send reply') }}</flux:button>
+                        <x-ui.button variant="primary" type="submit">{{ __('Send reply') }}</x-ui.button>
                         @if ($this->ticket->status !== TicketStatus::Resolved)
-                            <flux:button type="button" wire:click="reply(true)">{{ __('Send and resolve') }}</flux:button>
+                            <x-ui.button wire:click="reply(true)">{{ __('Send and resolve') }}</x-ui.button>
                         @endif
                     </div>
                 </form>
             @endif
         </div>
 
-        <aside class="space-y-6">
-            <div class="space-y-2">
-                <flux:heading>{{ __('Status') }}</flux:heading>
-                <flux:dropdown>
-                    <flux:button size="sm" icon:trailing="chevron-down" :disabled="$this->ticket->status->nextStatuses() === []">{{ $this->ticket->status->label() }}</flux:button>
-                    <flux:menu>
+        <aside class="space-y-6" aria-label="{{ __('Ticket details') }}">
+            <div class="grid gap-1.5">
+                <x-ui.heading>{{ __('Status') }}</x-ui.heading>
+                @if ($this->ticket->status->nextStatuses() === [])
+                    <div><x-ticket.status :status="$this->ticket->status" /></div>
+                @else
+                    <x-ui.menu :label="__('Change status')">
+                        <x-slot:trigger>
+                            <x-ui.button size="sm">{{ $this->ticket->status->label() }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                        </x-slot:trigger>
                         @foreach ($this->ticket->status->nextStatuses() as $next)
-                            <flux:menu.item wire:click="changeStatus('{{ $next->value }}')">{{ $next->label() }}</flux:menu.item>
+                            <x-ui.menu-item wire:click="changeStatus('{{ $next->value }}')">{{ $next->label() }}</x-ui.menu-item>
                         @endforeach
-                    </flux:menu>
-                </flux:dropdown>
+                    </x-ui.menu>
+                @endif
             </div>
 
-            <div class="space-y-2">
-                <flux:heading>{{ __('Assigned to') }}</flux:heading>
-                <flux:dropdown>
-                    <flux:button size="sm" icon:trailing="chevron-down">{{ $this->ticket->assignee?->user->name ?? __('Nobody') }}</flux:button>
-                    <flux:menu>
-                        @foreach ($this->team as $member)
-                            <flux:menu.item wire:click="assign({{ $member->id }})">{{ $member->user->name }}</flux:menu.item>
-                        @endforeach
-                        @if ($this->ticket->assignee)
-                            <flux:menu.separator />
-                            <flux:menu.item wire:click="assign(null)">{{ __('Nobody') }}</flux:menu.item>
-                        @endif
-                    </flux:menu>
-                </flux:dropdown>
+            @if ($this->ticket->isAwaitingFirstReply())
+                <div class="grid gap-1.5">
+                    <x-ui.heading>{{ __('First reply') }}</x-ui.heading>
+                    <div>
+                        <x-ui.badge :tone="$this->ticket->first_response_due_at->isPast() ? 'bad' : 'neutral'">
+                            {{ $this->ticket->first_response_due_at->isPast() ? __('Overdue') : __('Due :when', ['when' => $this->ticket->first_response_due_at->diffForHumans()]) }}
+                        </x-ui.badge>
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid gap-1.5">
+                <x-ui.heading>{{ __('Assigned to') }}</x-ui.heading>
+                <x-ui.menu :label="__('Assign ticket')">
+                    <x-slot:trigger>
+                        <x-ui.button size="sm">{{ $this->ticket->assignee?->user->name ?? __('Nobody') }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                    </x-slot:trigger>
+                    @foreach ($this->team as $member)
+                        <x-ui.menu-item wire:click="assign({{ $member->id }})">{{ $member->user->name }}</x-ui.menu-item>
+                    @endforeach
+                    @if ($this->ticket->assignee)
+                        <x-ui.menu-item wire:click="assign(null)">{{ __('Nobody') }}</x-ui.menu-item>
+                    @endif
+                </x-ui.menu>
             </div>
 
-            <div class="space-y-2">
-                <flux:heading>{{ __('Priority') }}</flux:heading>
-                <flux:dropdown>
-                    <flux:button size="sm" icon:trailing="chevron-down">{{ $this->ticket->priority->label() }}</flux:button>
-                    <flux:menu>
-                        @foreach (TicketPriority::cases() as $priority)
-                            <flux:menu.item wire:click="changePriority('{{ $priority->value }}')">{{ $priority->label() }}</flux:menu.item>
-                        @endforeach
-                    </flux:menu>
-                </flux:dropdown>
+            <div class="grid gap-1.5">
+                <x-ui.heading>{{ __('Priority') }}</x-ui.heading>
+                <x-ui.menu :label="__('Change priority')">
+                    <x-slot:trigger>
+                        <x-ui.button size="sm">{{ $this->ticket->priority->label() }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                    </x-slot:trigger>
+                    @foreach (TicketPriority::cases() as $priority)
+                        <x-ui.menu-item wire:click="changePriority('{{ $priority->value }}')">{{ $priority->label() }}</x-ui.menu-item>
+                    @endforeach
+                </x-ui.menu>
             </div>
 
-            <div class="space-y-2">
-                <flux:heading>{{ __('History') }}</flux:heading>
-                <ol class="space-y-3">
+            <div class="grid gap-3">
+                <x-ui.heading>{{ __('History') }}</x-ui.heading>
+                <ol class="grid gap-3 text-sm">
                     @foreach ($this->ticket->events as $event)
                         <li wire:key="event-{{ $event->id }}">
-                            <flux:text class="text-zinc-800 dark:text-zinc-200">{{ $event->description() }}</flux:text>
-                            <flux:text size="sm">{{ $event->created_at->diffForHumans() }}</flux:text>
+                            {{ $event->description() }}
+                            <span class="block text-muted">{{ $event->created_at->diffForHumans() }}</span>
                         </li>
                     @endforeach
                 </ol>

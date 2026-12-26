@@ -37,31 +37,28 @@ new #[Title('Your tickets')] #[Layout('layouts::portal')] class extends Componen
     }
 }; ?>
 
-<section class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <flux:heading size="xl" level="1">{{ __('Your tickets') }}</flux:heading>
-        <flux:button variant="primary" :href="route('portal.tickets.create')" wire:navigate>{{ __('New ticket') }}</flux:button>
-    </div>
+<section class="space-y-8">
+    <x-ui.page-header :title="__('Your tickets')">
+        <x-slot:actions>
+            <x-ui.button variant="primary" :href="route('portal.tickets.create')" wire:navigate>{{ __('Ask a question') }}</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if ($this->tickets->isEmpty())
-        <flux:text>{{ __('You have not asked us anything yet. Open a ticket and our team will reply here.') }}</flux:text>
+        <x-ui.empty :title="__('No questions yet')">
+            {{ __('Ask a question and our reply will appear here. We also email you when we answer.') }}
+        </x-ui.empty>
     @else
-        <ul class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+        <ul class="grid gap-3">
             @foreach ($this->tickets as $ticket)
                 <li wire:key="ticket-{{ $ticket->id }}">
-                    <a href="{{ route('portal.tickets.show', $ticket->number) }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4" wire:navigate>
-                        <div class="min-w-0">
-                            <flux:heading class="truncate">{{ $ticket->subject }}</flux:heading>
-                            <flux:text>#{{ $ticket->number }}, {{ __('updated :when', ['when' => $ticket->last_message_at->diffForHumans()]) }}</flux:text>
-                        </div>
-                        <flux:badge size="sm" :color="$ticket->status->color()">{{ $ticket->status->customerLabel() }}</flux:badge>
-                    </a>
+                    <x-ticket.card :number="$ticket->number" :subject="$ticket->subject" :href="route('portal.tickets.show', $ticket->number)">
+                        {{ __('Updated :when', ['when' => $ticket->last_message_at->diffForHumans()]) }}
+                        <x-slot:status><x-ticket.status :status="$ticket->status" for-customer /></x-slot:status>
+                    </x-ticket.card>
                 </li>
             @endforeach
         </ul>
-
-        @if ($this->tickets->hasPages())
-            <flux:pagination :paginator="$this->tickets" />
-        @endif
+        <x-ui.pager :paginator="$this->tickets" />
     @endif
 </section>

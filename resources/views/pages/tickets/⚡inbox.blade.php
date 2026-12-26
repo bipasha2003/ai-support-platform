@@ -3,12 +3,9 @@
 use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\CurrentOrganization;
-use App\Modules\Tickets\Enums\AssignmentMode;
 use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
 use App\Modules\Tickets\Models\Ticket;
-use App\Modules\Tickets\Models\TicketSettings;
-use Flux\Flux;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -28,15 +25,12 @@ new #[Title('Tickets')] class extends Component {
     #[Url]
     public string $assignee = 'anyone';
 
-    public string $assignmentMode = '';
-
     #[Locked]
     public int $organizationId;
 
     public function mount(): void
     {
         $this->organizationId = $this->organization->id;
-        $this->assignmentMode = TicketSettings::assignmentMode()->value;
     }
 
     #[On('echo-private:organizations.{organizationId}.tickets,.ticket.changed')]
@@ -53,21 +47,17 @@ new #[Title('Tickets')] class extends Component {
         }
     }
 
-    public function updatedAssignmentMode(string $value): void
-    {
-        $this->authorize('manageSettings', $this->organization);
-
-        $mode = AssignmentMode::tryFrom($value) ?? abort(422);
-
-        TicketSettings::query()->updateOrCreate([], ['assignment_mode' => $mode]);
-
-        Flux::toast(variant: 'success', text: __('Setting saved.'));
-    }
-
     #[Computed]
     public function organization(): Organization
     {
         return app(CurrentOrganization::class)->get();
+    }
+
+    /** @return array<string, int> */
+    #[Computed]
+    public function counts(): array
+    {
+        return Ticket::query()->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status')->all();
     }
 
     /** @return Paginator<int, Ticket> */
@@ -84,76 +74,69 @@ new #[Title('Tickets')] class extends Component {
                 Membership::query()->where('user_id', Auth::id())->value('id'),
             ))
             ->when($this->assignee === 'nobody', fn ($query) => $query->whereNull('assigned_membership_id'))
-            ->latest('last_message_at')
-            ->latest('id')
+            // The customer who has waited longest comes first. Finished tickets show the newest first.
+            ->orderBy('last_message_at', $status === TicketStatus::Open ? 'asc' : 'desc')
+            ->orderBy('id', $status === TicketStatus::Open ? 'asc' : 'desc')
             ->simplePaginate(20);
     }
 }; ?>
 
 <section class="space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Tickets') }}</flux:heading>
-        <flux:text>
-            {{ __('Customers open tickets at') }}
-            <flux:link :href="route('portal.sign-in')" target="_blank">{{ route('portal.tickets.index') }}</flux:link>
-        </flux:text>
-    </div>
+    <x-ui.page-header :title="__('Tickets')">
+        {{ __('Customers ask questions at') }}
+        <x-ui.link :href="route('portal.sign-in')" target="_blank">{{ Str::after(route('portal.tickets.index'), '://') }}</x-ui.link>
+    </x-ui.page-header>
 
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <flux:select wire:model.live="status" :label="__('Status')" class="sm:max-w-52">
-            <flux:select.option value="all">{{ __('All') }}</flux:select.option>
-            @foreach (TicketStatus::cases() as $option)
-                <flux:select.option value="{{ $option->value }}">{{ $option->label() }}</flux:select.option>
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line">
+        <div class="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label="{{ __('Filter by status') }}">
+            @foreach ([...array_map(fn ($case) => [$case->value, $case->label(), $this->counts[$case->value] ?? 0], TicketStatus::cases()), ['all', __('All'), array_sum($this->counts)]] as [$value, $label, $count])
+                <button type="button" wire:click="$set('status', '{{ $value }}')" aria-pressed="{{ $status === $value ? 'true' : 'false' }}" @class([
+                    '-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-3 px-3 font-medium whitespace-nowrap',
+                    'border-brand text-brand' => $status === $value,
+                    'border-transparent text-muted hover:text-ink' => $status !== $value,
+                ])>
+                    {{ $label }} <span class="tabular-nums">{{ $count }}</span>
+                </button>
             @endforeach
-        </flux:select>
+        </div>
 
-        <flux:select wire:model.live="assignee" :label="__('Assigned to')" class="sm:max-w-52">
-            <flux:select.option value="anyone">{{ __('Anyone') }}</flux:select.option>
-            <flux:select.option value="me">{{ __('Me') }}</flux:select.option>
-            <flux:select.option value="nobody">{{ __('Nobody') }}</flux:select.option>
-        </flux:select>
-
-        @can('manageSettings', $this->organization)
-            <flux:select wire:model.live="assignmentMode" :label="__('New tickets')" class="sm:ms-auto sm:max-w-72">
-                @foreach (AssignmentMode::cases() as $mode)
-                    <flux:select.option value="{{ $mode->value }}">{{ $mode->label() }}</flux:select.option>
-                @endforeach
-            </flux:select>
-        @endcan
+        <x-ui.select wire:model.live="assignee" :aria-label="__('Assigned to')" class="mb-3 w-full sm:w-48">
+            <option value="anyone">{{ __('Everyone\'s tickets') }}</option>
+            <option value="me">{{ __('My tickets') }}</option>
+            <option value="nobody">{{ __('Unassigned') }}</option>
+        </x-ui.select>
     </div>
 
     @if ($this->tickets->isEmpty())
-        <flux:text>{{ __('No tickets match these filters.') }}</flux:text>
+        <x-ui.empty :title="$status === 'open' ? __('Nobody is waiting') : __('No tickets here')">
+            {{ $status === 'open' ? __('New questions appear here on their own.') : __('Try another status or assignee.') }}
+        </x-ui.empty>
     @else
-        <flux:table>
-            <flux:table.columns>
-                <flux:table.column>{{ __('Ticket') }}</flux:table.column>
-                <flux:table.column>{{ __('Status') }}</flux:table.column>
-                <flux:table.column>{{ __('Assigned to') }}</flux:table.column>
-                <flux:table.column>{{ __('Last message') }}</flux:table.column>
-            </flux:table.columns>
-
-            <flux:table.rows>
-                @foreach ($this->tickets as $ticket)
-                    <flux:table.row :key="$ticket->id">
-                        <flux:table.cell class="max-w-md">
-                            <a href="{{ route('tickets.show', $ticket->number) }}" class="block" wire:navigate>
-                                <flux:heading class="truncate">{{ $ticket->subject }}</flux:heading>
-                                <flux:text>
-                                    #{{ $ticket->number }}, {{ $ticket->customer->displayName() }}@if ($ticket->priority === TicketPriority::High), <span class="font-medium text-red-600 dark:text-red-400">{{ __('high priority') }}</span>@endif
-                                </flux:text>
-                            </a>
-                        </flux:table.cell>
-                        <flux:table.cell><flux:badge size="sm" :color="$ticket->status->color()">{{ $ticket->status->label() }}</flux:badge></flux:table.cell>
-                        <flux:table.cell>{{ $ticket->assignee?->user->name ?? __('Nobody') }}</flux:table.cell>
-                        <flux:table.cell>{{ $ticket->last_message_at->diffForHumans() }}</flux:table.cell>
-                    </flux:table.row>
-                @endforeach
-            </flux:table.rows>
-        </flux:table>
-
-        @if ($this->tickets->hasPages())
-            <flux:pagination :paginator="$this->tickets" />
-        @endif
+        <ul class="grid gap-3">
+            @foreach ($this->tickets as $ticket)
+                <li wire:key="ticket-{{ $ticket->id }}">
+                    <x-ticket.card :number="$ticket->number" :subject="$ticket->subject" :waiting="$ticket->status === TicketStatus::Open" :href="route('tickets.show', $ticket->number)">
+                        {{ $ticket->customer->displayName() }}, {{ $ticket->last_message_at->diffForHumans() }}.
+                        {{ $ticket->assignee ? __('Assigned to :name', ['name' => $ticket->assignee->user->name]) : __('Unassigned') }}
+                        <x-slot:status>
+                            <div class="flex flex-wrap gap-2">
+                                @if ($ticket->priority === TicketPriority::High)
+                                    <x-ui.badge tone="bad">{{ __('High priority') }}</x-ui.badge>
+                                @endif
+                                @if ($ticket->isAwaitingFirstReply())
+                                    <x-ui.badge :tone="$ticket->first_response_due_at->isPast() ? 'bad' : 'neutral'">
+                                        {{ $ticket->first_response_due_at->isPast() ? __('First reply overdue') : __('Reply due :when', ['when' => $ticket->first_response_due_at->diffForHumans()]) }}
+                                    </x-ui.badge>
+                                @endif
+                                @if ($status === 'all')
+                                    <x-ticket.status :status="$ticket->status" />
+                                @endif
+                            </div>
+                        </x-slot:status>
+                    </x-ticket.card>
+                </li>
+            @endforeach
+        </ul>
+        <x-ui.pager :paginator="$this->tickets" />
     @endif
 </section>

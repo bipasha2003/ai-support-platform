@@ -4,6 +4,8 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\CurrentOrganization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use Laravel\Ai\Embeddings;
+use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -30,4 +32,24 @@ function enterCompany(Organization $organization): void
 {
     app(CurrentOrganization::class)->set($organization);
     URL::defaults(['organization' => $organization->slug]);
+}
+
+/**
+ * Replace the AI's sense of meaning with a simple one: texts are alike when
+ * they mention the same subject.
+ */
+function fakeMeanings(): void
+{
+    $subjects = ['refund', 'delivery', 'size'];
+
+    Embeddings::fake(fn (EmbeddingsPrompt $prompt) => array_map(function (string $text) use ($prompt, $subjects) {
+        $vector = array_fill(0, $prompt->dimensions, 0.0);
+        $vector[count($subjects)] = 0.1;
+
+        foreach ($subjects as $index => $subject) {
+            $vector[$index] = str_contains(strtolower($text), $subject) ? 1.0 : 0.0;
+        }
+
+        return $vector;
+    }, $prompt->inputs));
 }

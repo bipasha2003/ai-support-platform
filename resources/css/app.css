@@ -2,65 +2,176 @@
 @import '../../vendor/livewire/flux/dist/flux.css';
 
 @source '../views';
+@source '../../app/Modules';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
-
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
-    --color-accent-foreground: var(--color-white);
+/*
+ * The look of a help counter: ink on pale paper, with take-a-number yellow.
+ * Inside the app, yellow has one meaning: a customer is waiting for the team.
+ */
+:root {
+    --paper: #f1f5fb;
+    --surface: #ffffff;
+    --ink: #14234a;
+    --muted: #53618a;
+    --line: #cfd9ea;
+    --brand: #2442c4;
+    --brand-strong: #1a3199;
+    --on-brand: #ffffff;
+    --brand-soft: #e4eafd;
+    --good: #17704a;
+    --good-soft: #dcf3e7;
+    --warn: #8a5200;
+    --warn-soft: #fdeccb;
+    --bad: #b3261e;
+    --bad-soft: #fde4e1;
 }
 
-@layer theme {
-    .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
-    }
+.dark {
+    --paper: #0e1730;
+    --surface: #17223f;
+    --ink: #e8edfb;
+    --muted: #a3b0d2;
+    --line: #2e3c62;
+    --brand: #9db2ff;
+    --brand-strong: #bccaff;
+    --on-brand: #0e1730;
+    --brand-soft: #223262;
+    --good: #7fdcae;
+    --good-soft: #16382f;
+    --warn: #ffc968;
+    --warn-soft: #3b301c;
+    --bad: #ffa39b;
+    --bad-soft: #42202a;
+}
+
+@theme inline {
+    --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --font-sign: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+
+    --color-paper: var(--paper);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-brand: var(--brand);
+    --color-brand-strong: var(--brand-strong);
+    --color-on-brand: var(--on-brand);
+    --color-brand-soft: var(--brand-soft);
+    --color-good: var(--good);
+    --color-good-soft: var(--good-soft);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-bad: var(--bad);
+    --color-bad-soft: var(--bad-soft);
+
+    /* The number ticket and the counter stay the same in light and dark. */
+    --color-stub: #ffd23f;
+    --color-on-stub: #14234a;
+    --color-counter: #14234a;
+    --color-counter-line: #2e4076;
+
+    /* Flux still draws dialogs, toasts and icons. These make it match. */
+    --color-accent: var(--brand);
+    --color-accent-content: var(--brand);
+    --color-accent-foreground: var(--on-brand);
+}
+
+@theme {
+    --color-zinc-50: #f6f8fc;
+    --color-zinc-100: #e9eef7;
+    --color-zinc-200: #cfd9ea;
+    --color-zinc-300: #b3c0da;
+    --color-zinc-400: #8695ba;
+    --color-zinc-500: #53618a;
+    --color-zinc-600: #3f4d76;
+    --color-zinc-700: #2e3c62;
+    --color-zinc-800: #17223f;
+    --color-zinc-900: #111b36;
+    --color-zinc-950: #0e1730;
 }
 
 @layer base {
-
     *,
     ::after,
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--line);
+    }
+
+    body {
+        @apply bg-paper text-ink font-sans text-base leading-normal antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: #ffd23f;
+        color: #14234a;
+    }
+
+    [x-cloak] {
+        display: none !important;
     }
 }
 
-[data-flux-field]:not(ui-radio, ui-checkbox) {
-    @apply grid gap-2;
-}
+@layer components {
+    /* A paper ticket: a numbered stub, a tear line with two punched notches, and the details. */
+    .ticket {
+        --stub-width: 5rem;
+        --notch: 0.875rem;
+        position: relative;
+        display: grid;
+        grid-template-columns: var(--stub-width) minmax(0, 1fr);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 0.375rem;
+        background: var(--surface);
+    }
 
-[data-flux-label] {
-    @apply  !mb-0 !leading-tight;
-}
+    .ticket::before,
+    .ticket::after {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        left: calc(var(--stub-width) - var(--notch) / 2);
+        width: var(--notch);
+        height: var(--notch);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--ticket-behind, var(--paper));
+    }
 
-input:focus[data-flux-control],
-textarea:focus[data-flux-control],
-select:focus[data-flux-control] {
-    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
-}
+    .ticket::before {
+        top: calc(var(--notch) / -2 - 1px);
+    }
 
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
+    .ticket::after {
+        bottom: calc(var(--notch) / -2 - 1px);
+    }
+
+    .ticket-stub {
+        display: grid;
+        place-content: center;
+        border-right: 2px dashed var(--line);
+        font-family: var(--font-sign);
+        font-weight: 600;
+        font-size: 1.75rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+    }
+
+    .ticket-stub[data-waiting] {
+        background: var(--color-stub);
+        border-right-color: var(--color-on-stub);
+        color: var(--color-on-stub);
+    }
+}

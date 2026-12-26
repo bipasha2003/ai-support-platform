@@ -4,5 +4,5 @@
         :description="__('This link has expired, was cancelled or was already used. Ask your team admin for a new one.')"
     />
 
-    <flux:button :href="route('home')" class="w-full">{{ __('Go to the home page') }}</flux:button>
+    <x-ui.button :href="route('home')" class="w-full">{{ __('Go to the home page') }}</x-ui.button>
 </x-layouts::auth>

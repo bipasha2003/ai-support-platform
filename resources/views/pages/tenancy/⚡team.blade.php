@@ -113,87 +113,62 @@ new #[Title('Team')] class extends Component {
     }
 }; ?>
 
-<section class="max-w-3xl space-y-8">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Team') }}</flux:heading>
-        <flux:subheading>{{ __('Admins manage the team. Agents answer tickets.') }}</flux:subheading>
-    </div>
+<section class="space-y-8">
+    <x-ui.page-header :title="__('Team')">{{ __('Agents answer tickets. Admins also manage the team and settings.') }}</x-ui.page-header>
 
     @can('manageMembers', $this->organization)
-        <form wire:submit="invite" class="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <flux:field class="flex-1">
-                <flux:label>{{ __('Invite by email') }}</flux:label>
-                <flux:input wire:model="email" type="email" required placeholder="name@example.com" />
-                <flux:error name="email" />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('Role') }}</flux:label>
-                <flux:select wire:model="role">
+        <x-ui.panel>
+            <form wire:submit="invite" class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-start">
+                <x-ui.input wire:model="email" type="email" :label="__('Invite by email')" required placeholder="name@example.com" />
+                <x-ui.select wire:model="role" :label="__('Role')">
                     @foreach (Role::cases() as $option)
-                        <flux:select.option value="{{ $option->value }}">{{ $option->label() }}</flux:select.option>
+                        <option value="{{ $option->value }}">{{ $option->label() }}</option>
                     @endforeach
-                </flux:select>
-                <flux:error name="role" />
-            </flux:field>
-
-            <flux:button variant="primary" type="submit" class="sm:mt-6.5">{{ __('Send invitation') }}</flux:button>
-        </form>
+                </x-ui.select>
+                <x-ui.button variant="primary" type="submit" class="sm:mt-7.5">{{ __('Send invitation') }}</x-ui.button>
+            </form>
+        </x-ui.panel>
     @endcan
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>{{ __('Member') }}</flux:table.column>
-            <flux:table.column>{{ __('Role') }}</flux:table.column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    <ul class="divide-y divide-line border-y border-line">
+        @foreach ($this->memberships as $membership)
+            <li wire:key="member-{{ $membership->id }}" class="flex items-center gap-4 py-3">
+                <x-ui.avatar :name="$membership->user->name" />
+                <div class="min-w-0 flex-1">
+                    <p class="truncate font-semibold">{{ $membership->user->name }}</p>
+                    <p class="truncate text-sm text-muted">{{ $membership->user->email }}</p>
+                </div>
+                <span class="text-muted">{{ $membership->role->label() }}</span>
+                @can('manageMembers', $this->organization)
+                    <x-ui.menu :label="__('Manage :name', ['name' => $membership->user->name])" align="end">
+                        <x-slot:trigger>
+                            <button type="button" class="grid size-11 cursor-pointer place-content-center rounded-md hover:bg-brand-soft" aria-label="{{ __('Manage :name', ['name' => $membership->user->name]) }}">
+                                <flux:icon name="ellipsis-horizontal" />
+                            </button>
+                        </x-slot:trigger>
+                        @foreach (Role::cases() as $option)
+                            @if ($option !== $membership->role)
+                                <x-ui.menu-item wire:click="changeRole({{ $membership->id }}, '{{ $option->value }}')">{{ __('Change role to :role', ['role' => $option->label()]) }}</x-ui.menu-item>
+                            @endif
+                        @endforeach
+                        <x-ui.menu-item danger wire:click="remove({{ $membership->id }})" :wire:confirm="__('Remove this person from the team?')">{{ __('Remove from team') }}</x-ui.menu-item>
+                    </x-ui.menu>
+                @endcan
+            </li>
+        @endforeach
 
-        <flux:table.rows>
-            @foreach ($this->memberships as $membership)
-                <flux:table.row :key="'member-'.$membership->id">
-                    <flux:table.cell>
-                        <flux:heading>{{ $membership->user->name }}</flux:heading>
-                        <flux:text>{{ $membership->user->email }}</flux:text>
-                    </flux:table.cell>
-                    <flux:table.cell>{{ $membership->role->label() }}</flux:table.cell>
-                    <flux:table.cell align="end">
-                        @can('manageMembers', $this->organization)
-                            <flux:dropdown align="end">
-                                <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" :aria-label="__('Manage :name', ['name' => $membership->user->name])" />
-                                <flux:menu>
-                                    @foreach (Role::cases() as $option)
-                                        @if ($option !== $membership->role)
-                                            <flux:menu.item wire:click="changeRole({{ $membership->id }}, '{{ $option->value }}')">
-                                                {{ __('Change role to :role', ['role' => $option->label()]) }}
-                                            </flux:menu.item>
-                                        @endif
-                                    @endforeach
-                                    <flux:menu.item variant="danger" wire:click="remove({{ $membership->id }})" :wire:confirm="__('Remove this person from the team?')">
-                                        {{ __('Remove from team') }}
-                                    </flux:menu.item>
-                                </flux:menu>
-                            </flux:dropdown>
-                        @endcan
-                    </flux:table.cell>
-                </flux:table.row>
+        @can('manageMembers', $this->organization)
+            @foreach ($this->invitations as $invitation)
+                <li wire:key="invitation-{{ $invitation->id }}" class="flex items-center gap-4 py-3">
+                    <span class="grid size-9 shrink-0 place-content-center rounded-full border-2 border-dashed border-line text-muted"><flux:icon name="envelope" variant="mini" class="size-4" /></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold">{{ $invitation->email }}</p>
+                        <p class="text-sm text-muted">{{ $invitation->isUsable() ? __('Invited, expires :when', ['when' => $invitation->expires_at->isoFormat('D MMM')]) : __('Invitation expired') }}</p>
+                    </div>
+                    <span class="text-muted">{{ $invitation->role->label() }}</span>
+                    <x-ui.button size="sm" variant="quiet" wire:click="cancelInvitation({{ $invitation->id }})">{{ __('Cancel') }}</x-ui.button>
+                </li>
             @endforeach
-
-            @can('manageMembers', $this->organization)
-                @foreach ($this->invitations as $invitation)
-                    <flux:table.row :key="'invitation-'.$invitation->id">
-                        <flux:table.cell>
-                            <flux:heading>{{ $invitation->email }}</flux:heading>
-                            <flux:text>
-                                {{ $invitation->isUsable() ? __('Invited, expires :when', ['when' => $invitation->expires_at->isoFormat('D MMM')]) : __('Invitation expired') }}
-                            </flux:text>
-                        </flux:table.cell>
-                        <flux:table.cell>{{ $invitation->role->label() }}</flux:table.cell>
-                        <flux:table.cell align="end">
-                            <flux:button size="sm" variant="ghost" wire:click="cancelInvitation({{ $invitation->id }})">{{ __('Cancel') }}</flux:button>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @endforeach
-            @endcan
-        </flux:table.rows>
-    </flux:table>
+        @endcan
+    </ul>
 </section>

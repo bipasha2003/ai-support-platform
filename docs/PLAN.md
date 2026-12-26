@@ -9,7 +9,7 @@ A working app in which a customer opens a ticket, AI drafts a sourced reply, an 
 | In version 1 | Later |
 |---|---|
 | Company sign-up, agent invitations, roles | Billing and plan limits |
-| Customer portal with emailed sign-in links | Public JSON:API and signed webhooks |
+| Customer portal with emailed 6-digit codes | Public JSON:API and signed webhooks |
 | Tickets, replies, assignment, history | Email-to-ticket |
 | Help articles written in Markdown | PDF upload |
 | AI drafts with sources and human approval | AI replies sent without approval |
@@ -65,16 +65,16 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | `customers` | `name`, `email`. Email is unique within a company |
 | `tickets` | `customer_id`, `assigned_membership_id`, `number`, `subject`, `status`, `priority`, `first_response_due_at`, `first_responded_at`, `escalated_at`. Number is unique within a company |
 | `ticket_messages` | `ticket_id`, `author_type`, `author_name`, `membership_id`, `body`. The name is copied, so messages stay readable after an agent leaves |
-| `ticket_settings` | `assignment_mode`. One row per company |
+| `ticket_settings` | `assignment_mode`, `first_response_minutes`. One row per company |
 | `ticket_events` | `ticket_id`, `type`, `actor_name`, `data`. Append-only history |
-| `articles` | `title`, `body`, `status` (draft, published), `content_hash`, `indexed_at` |
-| `article_chunks` | `article_id`, `position`, `content`, `embedding vector(1536)`. HNSW index |
-| `ai_drafts` | `ticket_id`, `message_id`, `status`, `body`, `provider`, `model`, token counts, `reviewed_by`, `reviewed_at`. Unique per message |
-| `ai_draft_sources` | `ai_draft_id`, `article_chunk_id`, `title`, `excerpt`, `similarity`. Text is copied so later article edits do not change the record |
+| `articles` | `title`, `body`, `is_published`, `content_hash`, `indexed_at` |
+| `article_chunks` | `article_id`, `position`, `content`, `embedding vector(768)`. No vector index on purpose, see below |
+| `ai_drafts` | `ticket_id`, `message_id`, `status`, `body`, `provider`, `model`, token counts, `reviewed_by_id`, `was_edited`, `reviewed_at`. Unique per message |
+| `ai_draft_sources` | `ai_draft_id`, `article_id`, `title`, `excerpt`, `similarity`. Text is copied so later article edits do not change the record |
 
 **Ticket status:** `open`, `pending` (waiting for the customer), `resolved`, `closed`. A customer reply reopens a pending or resolved ticket. A closed ticket cannot be reopened.
 
-**Draft status:** `queued`, then `ready`, `no_answer` or `failed`. A ready draft becomes `approved`, `rejected` or `superseded`.
+**Draft status:** `queued`, then `ready`, `no_answer` or `failed`. A ready draft becomes `approved`, `dismissed` or `superseded`.
 
 ## Design decisions
 
@@ -86,20 +86,24 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Two admins demoting each other at once | Team changes lock the company row, so a company always keeps at least one admin |
 | Two agents replying at once | Each reply says which message the agent last saw. The ticket row is locked, and the reply is held back if a newer message exists. Draft approval will use the same check |
 | Two tickets getting the same number | Opening a ticket locks the company row, and a unique index backs it up |
-| Customers without passwords | An emailed link signs them in. It is signed, works once and expires after 30 minutes. Opening it only shows a button, so mail scanners cannot use it up |
+| Customers without passwords | A 6-digit code is emailed. It works once, for 10 minutes and 5 guesses, and only its keyed hash is stored. Staff confirm their address the same way |
 | Customer writes again while a draft is waiting | The old draft becomes `superseded` and cannot be approved |
 | The same job running twice | The unique `message_id` on `ai_drafts` prevents a second draft for the same message |
-| AI making up an answer | No draft below a similarity threshold, sources shown beside each draft, and human approval always required |
+| AI making up an answer | The AI is not asked unless an article is similar enough. A draft that names no real source is dropped. Sources are shown beside each draft, and a person must send it |
 | Instructions hidden in a customer's message | The message is treated as untrusted text. The AI has no tools that can change data, and search is limited to the company before the AI sees anything |
 | AI service slow or down | Queued work with timeouts, retries and backoff, plus a backup provider through the AI SDK |
 | Private data leaking through live updates | A live message only says which ticket number changed. Each page then loads it through the normal access checks |
 | Live server down or connection lost | Replies still work, and pages reload their data when they reconnect |
+| Vector search missing results | A shared vector index would search every company first and filter afterwards, which can drop good matches. Comparing one company's chunks directly is exact, and fast at this size |
+| Old article text in answers | Editing an article takes it out of search until the new text is indexed |
+| Slow AI delaying emails | AI jobs have their own queue and worker |
+| Alerting twice about one overdue ticket | The ticket row is locked and checked again before the email is queued |
 | Invalid status changes | One status enum defines the allowed moves, and every change goes through it |
 | Different ways to assign tickets | An `AssignmentStrategy` interface with manual and least-busy versions, chosen by each company's admin |
 
 **Queue and cache:** PostgreSQL to begin with, so there is one less service to run. Redis can replace it through configuration if load requires it.
 
-**AI provider:** set in configuration. The default is Gemini because the AI SDK supports it for both text and embeddings, so one key is enough. Changing the embedding model means re-indexing every article.
+**AI provider:** set in `.env`. The default is Ollama, which runs on the same machine for free. Gemini also works for both text and embeddings, with one key. After changing the embedding provider, run `php artisan knowledge:reindex`.
 
 ## Laravel 13 features used
 
@@ -121,10 +125,10 @@ Each milestone ends with passing tests and a working app.
 | 2 ✅ | **Tenancy:** sign-up, invitations, roles, company context | Tests prove company A cannot read, change or link to company B's data |
 | 3 ✅ | **Tickets:** portal, agent inbox, replies, assignment, history | A customer and an agent can complete a ticket without AI |
 | 4 ✅ | **Live updates:** Reverb and private channels | Replies appear without a refresh, and unauthorized users cannot join a channel |
-| 5 | **Knowledge:** articles, chunking, embeddings, search | A question returns the right article, and only from that company |
-| 6 | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
-| 7 | **Deadlines:** first-response target, scheduler, alerts | An overdue ticket alerts the admins exactly once |
-| 8 | **Finish:** demo data, screenshots, short demo video, README | A visitor understands the app from the README and can run it with one command |
+| 5 ✅ | **Knowledge:** articles, chunking, embeddings, search | A question returns the right article, and only from that company |
+| 6 ✅ | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
+| 7 ✅ | **Deadlines:** first-response target, scheduler, alerts | An overdue ticket alerts the admins exactly once |
+| 8 ✅ | **Finish:** demo data, own design, screenshots, README | A visitor understands the app from the README and can run it with one command |
 
 Automated tests use the AI SDK's fakes, so they need no API key and cost nothing.
 

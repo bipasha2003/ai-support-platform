@@ -10,26 +10,24 @@
             <meta name="broadcast-auth" content="{{ route('portal.broadcasting.auth') }}" />
         @endif
     </head>
-    <body class="min-h-screen bg-white text-zinc-800 dark:bg-zinc-800 dark:text-white">
-        <header class="border-b border-zinc-200 dark:border-zinc-700">
-            <div class="mx-auto flex max-w-2xl items-center justify-between gap-4 px-6 py-4">
-                <a href="{{ route('portal.tickets.index') }}" class="min-w-0 truncate font-semibold" wire:navigate>
-                    {{ __(':company support', ['company' => $company->name]) }}
+    <body class="grid min-h-dvh grid-rows-[auto_1fr_auto]">
+        <header class="bg-counter text-white">
+            <div class="mx-auto flex max-w-2xl items-center justify-between gap-4 px-6 py-3">
+                <a href="{{ route('portal.tickets.index') }}" class="min-w-0 truncate py-2 font-sign text-2xl leading-none font-semibold" wire:navigate>
+                    {{ __(':company help', ['company' => $company->name]) }}
                 </a>
-
                 @if ($customer)
                     <form method="POST" action="{{ route('portal.sign-out') }}">
                         @csrf
-                        <flux:button type="submit" size="sm" variant="ghost">{{ __('Sign out') }}</flux:button>
+                        <button type="submit" class="min-h-11 cursor-pointer rounded-md px-3 font-medium hover:bg-white/10">{{ __('Sign out') }}</button>
                     </form>
                 @endif
             </div>
         </header>
-
-        <main class="mx-auto max-w-2xl px-6 py-10">
-            {{ $slot }}
+        <main class="px-6 py-10">
+            <div class="mx-auto max-w-2xl">{{ $slot }}</div>
         </main>
-
+        <footer class="px-6 py-6 text-center text-sm text-muted">{{ __('Help desk by :app', ['app' => config('app.name')]) }}</footer>
         @fluxScripts
     </body>
 </html>

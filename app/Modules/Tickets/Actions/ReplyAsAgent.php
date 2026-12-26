@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Support\CurrentOrganization;
 use App\Modules\Tickets\Enums\AuthorType;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\AgentReplied;
 use App\Modules\Tickets\Events\TicketChanged;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use App\Modules\Tickets\Mail\AgentRepliedMail;
@@ -44,7 +45,10 @@ class ReplyAsAgent
                 'body' => $body,
             ]);
 
-            $ticket->update(['last_message_at' => now()]);
+            $ticket->update([
+                'last_message_at' => now(),
+                'first_responded_at' => $ticket->first_responded_at ?? now(),
+            ]);
 
             // Answering an unassigned ticket takes it.
             if ($ticket->assigned_membership_id === null) {
@@ -67,6 +71,7 @@ class ReplyAsAgent
             ));
 
             TicketChanged::announce($ticket);
+            AgentReplied::dispatch($ticket->id);
 
             return $message;
         });

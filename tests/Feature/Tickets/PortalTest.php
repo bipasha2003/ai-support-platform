@@ -1,13 +1,15 @@
 <?php
 
+use App\Mail\OneTimeCodeMail;
 use App\Models\User;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tickets\Actions\OpenTicket;
 use App\Modules\Tickets\Enums\TicketStatus;
-use App\Modules\Tickets\Mail\SignInMail;
 use App\Modules\Tickets\Models\Customer;
 use App\Modules\Tickets\Models\Ticket;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -16,12 +18,16 @@ beforeEach(function () {
     $this->company = Organization::factory()->withAdmin(User::factory()->create())->create();
     enterCompany($this->company);
 
-    $this->requestLink = function (string $email): string {
-        Livewire::test('pages::portal.sign-in')->set('email', $email)->call('send')->assertHasNoErrors()->assertSee('Check your email');
+    $this->requestCode = function (string $email): array {
+        $page = Livewire::test('pages::portal.sign-in')->set('email', $email)->call('sendCode')->assertHasNoErrors()->assertSee('Enter your code');
 
-        return Mail::queued(SignInMail::class)->last()->url;
+        return [$page, Mail::queued(OneTimeCodeMail::class)->last()->code];
     };
-    $this->signIn = fn (string $email) => $this->post(($this->requestLink)($email));
+    $this->signIn = function (string $email): Testable {
+        [$page, $code] = ($this->requestCode)($email);
+
+        return $page->set('code', $code)->call('signIn')->assertHasNoErrors();
+    };
     $this->openTicketFor = fn (string $email, string $subject = 'Help'): Ticket => app(OpenTicket::class)
         ->handle(Customer::firstOrCreate(['email' => $email]), $subject, 'Please help me.');
 });
@@ -36,44 +42,39 @@ test('visitors must sign in first and then return to the page they wanted', func
     $this->get($url)->assertOk()->assertSee('Please help me.');
 });
 
-test('opening the link does not sign in until the button is pressed', function () {
-    $link = ($this->requestLink)('Rahul@Example.com');
-
-    $this->get($link)->assertOk()->assertSee('rahul@example.com');
+test('asking for a code does not create a customer', function () {
+    [$page, $code] = ($this->requestCode)('Rahul@Example.com');
     expect(Customer::count())->toBe(0);
 
-    $this->post($link)->assertRedirect(route('portal.tickets.index', $this->company));
+    $page->set('code', $code)->call('signIn');
     expect(Customer::sole()->email)->toBe('rahul@example.com');
 });
 
-test('a link works once', function () {
-    $link = ($this->requestLink)('rahul@example.com');
+test('a code works once', function () {
+    [$page, $code] = ($this->requestCode)('rahul@example.com');
 
-    $this->post($link)->assertRedirect(route('portal.tickets.index', $this->company));
-    $this->post(route('portal.sign-out', $this->company));
-    $this->post($link)->assertRedirect(route('portal.sign-in', $this->company));
-    $this->get(route('portal.tickets.index', $this->company))->assertRedirect(route('portal.sign-in', $this->company));
+    $page->set('code', $code)->call('signIn')->assertRedirect(route('portal.tickets.index', $this->company));
+    $page->set('code', $code)->call('signIn')->assertHasErrors('code');
 });
 
-test('expired and changed links are refused', function () {
-    $link = ($this->requestLink)('rahul@example.com');
-
-    $this->post(str_replace('rahul', 'someone-else', $link))->assertForbidden();
-
+test('a code from one company does not work in another', function () {
+    [, $code] = ($this->requestCode)('rahul@example.com');
     $other = Organization::factory()->create();
-    $this->post(str_replace("/help/{$this->company->slug}/", "/help/{$other->slug}/", $link))->assertForbidden();
+    enterCompany($other);
+    [$page, $otherCode] = ($this->requestCode)('rahul@example.com');
 
-    $this->travel(31)->minutes();
-    $this->post($link)->assertForbidden();
-});
-
-test('sign-in emails are limited per address', function () {
-    foreach (range(1, 5) as $ignored) {
-        ($this->requestLink)('rahul@example.com');
+    if ($code === $otherCode) {
+        $this->markTestSkipped('Both codes happened to be the same.');
     }
 
-    Livewire::test('pages::portal.sign-in')->set('email', 'RAHUL@example.com')->call('send')->assertHasErrors('email');
+    $page->set('code', $code)->call('signIn')->assertHasErrors('code');
 });
+
+test('the address cannot be changed after the code was sent', function () {
+    [$page] = ($this->requestCode)('rahul@example.com');
+
+    $page->set('sentTo', 'sara@example.com');
+})->throws(CannotUpdateLockedPropertyException::class);
 
 test('a customer can open a ticket and reply to it', function () {
     ($this->signIn)('rahul@example.com');

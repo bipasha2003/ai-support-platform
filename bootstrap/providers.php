@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Assist\Providers\AssistServiceProvider;
+use App\Modules\Knowledge\Providers\KnowledgeServiceProvider;
 use App\Modules\Tenancy\Providers\TenancyServiceProvider;
 use App\Modules\Tickets\Providers\TicketsServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -10,4 +12,6 @@ return [
     FortifyServiceProvider::class,
     TenancyServiceProvider::class,
     TicketsServiceProvider::class,
+    KnowledgeServiceProvider::class,
+    AssistServiceProvider::class,
 ];

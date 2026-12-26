@@ -5,6 +5,7 @@
     "description": "Multi-tenant customer support platform with AI-drafted replies.",
     "require": {
         "php": "^8.4.1",
+        "laravel/ai": "^1.7",
         "laravel/fortify": "^1.45.0",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.15",

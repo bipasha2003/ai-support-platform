@@ -9,6 +9,7 @@ use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,12 +25,15 @@ use Illuminate\Support\Carbon;
  * @property TicketStatus $status
  * @property TicketPriority $priority
  * @property Carbon $last_message_at
+ * @property Carbon|null $first_response_due_at
+ * @property Carbon|null $first_responded_at
+ * @property Carbon|null $escalated_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Customer $customer
  * @property-read Membership|null $assignee
  */
-#[Fillable(['customer_id', 'assigned_membership_id', 'number', 'subject', 'status', 'priority', 'last_message_at'])]
+#[Fillable(['customer_id', 'assigned_membership_id', 'number', 'subject', 'status', 'priority', 'last_message_at', 'first_response_due_at', 'first_responded_at', 'escalated_at'])]
 class Ticket extends Model
 {
     use BelongsToOrganization;
@@ -56,6 +60,26 @@ class Ticket extends Model
     public function events(): HasMany
     {
         return $this->hasMany(TicketEvent::class);
+    }
+
+    /**
+     * Open tickets past their first-reply deadline that nobody was told about yet.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOverdue(Builder $query): void
+    {
+        $query->where('status', TicketStatus::Open)
+            ->whereNull('first_responded_at')
+            ->whereNull('escalated_at')
+            ->where('first_response_due_at', '<', now());
+    }
+
+    public function isAwaitingFirstReply(): bool
+    {
+        return $this->status === TicketStatus::Open
+            && $this->first_responded_at === null
+            && $this->first_response_due_at !== null;
     }
 
     /**
@@ -105,6 +129,9 @@ class Ticket extends Model
             'status' => TicketStatus::class,
             'priority' => TicketPriority::class,
             'last_message_at' => 'datetime',
+            'first_response_due_at' => 'datetime',
+            'first_responded_at' => 'datetime',
+            'escalated_at' => 'datetime',
         ];
     }
 }

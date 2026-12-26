@@ -12,6 +12,7 @@ Route::prefix('o/{organization}/tickets')
     ->middleware(['auth', 'verified', SetCurrentOrganization::class])
     ->group(function () {
         Route::livewire('/', 'pages::tickets.inbox')->name('tickets.index');
+        Route::livewire('settings', 'pages::tickets.settings')->name('tickets.settings');
         Route::livewire('{number}', 'pages::tickets.show')->where('number', '[1-9][0-9]{0,8}')->name('tickets.show');
     });
 
@@ -21,11 +22,6 @@ Route::prefix('help/{organization}')
     ->middleware(SetPortalOrganization::class)
     ->group(function () {
         Route::livewire('sign-in', 'pages::portal.sign-in')->name('sign-in');
-
-        Route::middleware(['signed', 'throttle:20,1'])->group(function () {
-            Route::get('sign-in/confirm', [CustomerSessionController::class, 'create'])->name('sign-in.confirm');
-            Route::post('sign-in/confirm', [CustomerSessionController::class, 'store'])->name('sign-in.store');
-        });
 
         Route::middleware(RequireCustomer::class)->group(function () {
             Route::livewire('/', 'pages::portal.tickets')->name('tickets.index');

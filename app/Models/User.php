@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Modules\Tenancy\Enums\Role;
 use App\Modules\Tenancy\Models\Organization;
+use App\Support\EmailCodes;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -58,6 +59,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'memberships')->withTimestamps();
+    }
+
+    /**
+     * Send a code instead of Laravel's default verification link.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        app(EmailCodes::class)->send('verify-account', $this->email, config('app.name'));
     }
 
     public function roleIn(Organization $organization): ?Role

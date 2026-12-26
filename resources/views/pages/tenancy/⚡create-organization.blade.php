@@ -20,17 +20,13 @@ new #[Title('Create your company')] class extends Component {
     }
 }; ?>
 
-<section class="max-w-lg space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Create your company') }}</flux:heading>
-        <flux:subheading>{{ __('Your tickets, help articles and team are kept separate from every other company.') }}</flux:subheading>
-    </div>
+<section class="max-w-lg space-y-8">
+    <x-ui.page-header :title="__('Create your company')">{{ __('Your tickets, help articles and team stay separate from every other company.') }}</x-ui.page-header>
 
     <form wire:submit="create" class="space-y-6">
-        <flux:input wire:model="name" :label="__('Company name')" required autofocus maxlength="100" />
-
-        <flux:button variant="primary" type="submit">{{ __('Create company') }}</flux:button>
+        <x-ui.input wire:model="name" :label="__('Company name')" :hint="__('Customers see this on your help page.')" required autofocus maxlength="100" />
+        <x-ui.button variant="primary" type="submit">{{ __('Create company') }}</x-ui.button>
     </form>
 
-    <flux:text>{{ __('Joining an existing company? Open the link in your invitation email instead.') }}</flux:text>
+    <x-ui.text>{{ __('Joining an existing company? Open the link in your invitation email instead.') }}</x-ui.text>
 </section>

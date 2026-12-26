@@ -44,6 +44,27 @@ services:
       init:
         condition: service_completed_successfully
 
+  # AI work is slow, so it has its own worker and never delays emails.
+  queue-ai:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--queue=ai", "--sleep=0.5", "--timeout=240", "--max-time=60"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
   reverb:
     <<: *app
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
@@ -90,6 +111,29 @@ services:
       timeout: 3s
       retries: 30
 
+  # Free AI that runs on this machine. Skip it by setting AI_PROVIDER in .env.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Downloads the models once. Later starts finish immediately.
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull nomic-embed-text && ollama pull qwen2.5:3b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -97,3 +141,4 @@ services:
 
 volumes:
   db-data:
+  ollama-models:

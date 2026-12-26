@@ -1,9 +1,6 @@
-@props([
-    'title',
-    'description',
-])
+@props(['title', 'description'])
 
-<div class="flex w-full flex-col text-center">
-    <flux:heading size="xl" level="1">{{ $title }}</flux:heading>
-    <flux:subheading>{{ $description }}</flux:subheading>
+<div>
+    <x-ui.heading level="1" size="xl">{{ $title }}</x-ui.heading>
+    <x-ui.text class="mt-1">{{ $description }}</x-ui.text>
 </div>

@@ -4,6 +4,7 @@ namespace App\Modules\Tickets\Actions;
 
 use App\Modules\Tickets\Enums\AuthorType;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\CustomerMessageReceived;
 use App\Modules\Tickets\Events\TicketChanged;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use App\Modules\Tickets\Models\Customer;
@@ -31,6 +32,7 @@ class ReplyAsCustomer
             $ticket->moveTo(TicketStatus::Open, $customer->displayName());
 
             TicketChanged::announce($ticket);
+            CustomerMessageReceived::dispatch($ticket->id, $message->id);
 
             return $message;
         });

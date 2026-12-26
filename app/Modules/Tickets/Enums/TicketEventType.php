@@ -9,4 +9,5 @@ enum TicketEventType: string
     case PriorityChanged = 'priority_changed';
     case Assigned = 'assigned';
     case Unassigned = 'unassigned';
+    case Overdue = 'overdue';
 }

@@ -8,7 +8,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
-new #[Title('New ticket')] #[Layout('layouts::portal')] class extends Component {
+new #[Title('Ask a question')] #[Layout('layouts::portal')] class extends Component {
     #[Validate('required|string|max:100')]
     public string $name = '';
 
@@ -45,13 +45,13 @@ new #[Title('New ticket')] #[Layout('layouts::portal')] class extends Component 
     }
 }; ?>
 
-<section class="space-y-6">
-    <flux:heading size="xl" level="1">{{ __('New ticket') }}</flux:heading>
+<section class="space-y-8">
+    <x-ui.page-header :title="__('Ask a question')" :back="route('portal.tickets.index')" :back-label="__('Your tickets')" />
 
     <form wire:submit="open" class="space-y-6">
-        <flux:input wire:model="name" :label="__('Your name')" required maxlength="100" autocomplete="name" />
-        <flux:input wire:model="subject" :label="__('Subject')" required maxlength="150" />
-        <flux:textarea wire:model="body" :label="__('What do you need help with?')" rows="7" required maxlength="10000" />
-        <flux:button variant="primary" type="submit">{{ __('Open ticket') }}</flux:button>
+        <x-ui.input wire:model="name" :label="__('Your name')" required maxlength="100" autocomplete="name" />
+        <x-ui.input wire:model="subject" :label="__('What is it about?')" required maxlength="150" />
+        <x-ui.textarea wire:model="body" :label="__('Your question')" :hint="__('Include details such as an order number if you have one.')" rows="7" required maxlength="10000" />
+        <x-ui.button variant="primary" type="submit">{{ __('Send question') }}</x-ui.button>
     </form>
 </section>

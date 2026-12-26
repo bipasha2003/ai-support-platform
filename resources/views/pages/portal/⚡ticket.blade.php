@@ -71,34 +71,29 @@ new #[Layout('layouts::portal')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-6">
-    <div class="space-y-2">
-        <flux:link :href="route('portal.tickets.index')" class="mb-3 inline-block text-sm" wire:navigate>{{ __('All tickets') }}</flux:link>
-        <flux:heading size="xl" level="1" class="break-words">{{ $this->ticket->subject }}</flux:heading>
-        <div class="flex items-center gap-3">
-            <flux:text>#{{ $this->ticket->number }}</flux:text>
-            <flux:badge size="sm" :color="$this->ticket->status->color()">{{ $this->ticket->status->customerLabel() }}</flux:badge>
+<section class="space-y-8">
+    <x-ui.page-header :title="$this->ticket->subject" :back="route('portal.tickets.index')" :back-label="__('Your tickets')">
+        <div class="flex flex-wrap items-center gap-3">
+            {{ __('Ticket :number', ['number' => $this->ticket->number]) }}
+            <x-ticket.status :status="$this->ticket->status" for-customer />
         </div>
-    </div>
+    </x-ui.page-header>
 
-    <div class="space-y-4" aria-live="polite">
+    <div class="space-y-3" aria-live="polite">
         @foreach ($this->ticket->messages as $message)
-            <x-ticket-message :$message :mine="! $message->isFromAgent()" wire:key="message-{{ $message->id }}" />
+            <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :mine="! $message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
         @endforeach
     </div>
 
     @if ($this->ticket->status === TicketStatus::Closed)
-        <flux:text>
+        <x-ui.notice tone="brand" icon="lock-closed">
             {{ __('This ticket is closed.') }}
-            <flux:link :href="route('portal.tickets.create')" wire:navigate>{{ __('Open a new ticket') }}</flux:link>
-        </flux:text>
+            <x-ui.link :href="route('portal.tickets.create')" wire:navigate>{{ __('Ask a new question') }}</x-ui.link>
+        </x-ui.notice>
     @else
         <form wire:submit="reply" class="space-y-4">
-            <flux:textarea wire:model="body" :label="__('Your reply')" rows="4" required maxlength="10000" />
-            @if ($this->ticket->status === TicketStatus::Resolved)
-                <flux:text>{{ __('Replying will reopen this ticket.') }}</flux:text>
-            @endif
-            <flux:button variant="primary" type="submit">{{ __('Send reply') }}</flux:button>
+            <x-ui.textarea wire:model="body" :label="__('Your reply')" :hint="$this->ticket->status === TicketStatus::Resolved ? __('Replying will reopen this ticket.') : null" rows="4" required maxlength="10000" />
+            <x-ui.button variant="primary" type="submit">{{ __('Send reply') }}</x-ui.button>
         </form>
     @endif
 </section>

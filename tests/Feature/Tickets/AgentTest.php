@@ -155,7 +155,7 @@ test('new tickets can go to the least busy agent', function () {
     $membership = Membership::create(['user_id' => $second->id, 'role' => Role::Agent]);
     $first = ($this->membershipOf)($this->agent);
 
-    Livewire::actingAs($this->admin)->test('pages::tickets.inbox')->set('assignmentMode', 'least_busy');
+    Livewire::actingAs($this->admin)->test('pages::tickets.settings')->set('assignmentMode', 'least_busy')->call('save')->assertHasNoErrors();
 
     $assignees = collect(range(1, 3))->map(fn () => ($this->open)()->assigned_membership_id);
     expect($assignees->all())->toBe([$first->id, $membership->id, $first->id]);
@@ -165,13 +165,10 @@ test('new tickets can go to the least busy agent', function () {
     expect(($this->open)()->assigned_membership_id)->toBe($first->id);
 });
 
-test('only admins can change how tickets are assigned', function () {
-    Livewire::actingAs($this->agent)->test('pages::tickets.inbox')
-        ->assertDontSee('Assign to the least busy agent')
-        ->set('assignmentMode', 'least_busy')
-        ->assertForbidden();
+test('only admins can change ticket settings', function () {
+    Livewire::actingAs($this->agent)->test('pages::tickets.settings')->assertForbidden();
 
-    expect(TicketSettings::assignmentMode())->toBe(AssignmentMode::Manual);
+    expect(TicketSettings::current()->assignment_mode)->toBe(AssignmentMode::Manual);
 });
 
 test('tickets and messages survive when their agent leaves the team', function () {
@@ -196,7 +193,7 @@ test('staff of another company cannot see or be given a ticket', function () {
     $this->actingAs($stranger);
     $this->get("/o/{$this->company->slug}/tickets/{$ticket->number}")->assertNotFound();
     $this->get("/o/{$other->slug}/tickets/{$ticket->number}")->assertNotFound();
-    $this->get("/o/{$other->slug}/tickets")->assertOk()->assertDontSee('Help me');
+    $this->get("/o/{$other->slug}/tickets")->assertOk()->assertDontSee('Rahul');
 });
 
 test('the database refuses a ticket assigned to another company', function () {
