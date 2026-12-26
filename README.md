@@ -14,6 +14,7 @@ A customer support platform for many companies, built with Laravel 13. AI drafts
 - **AI** finds the matching help articles by meaning and drafts a reply that names its sources. If no article covers the question, it says so instead of guessing.
 - **The AI keeps learning.** When it has no answer and an agent does, the agent's reply is drafted as a new help article. An admin checks and publishes it, and the next customer gets an AI draft.
 - **Agents** edit, send or dismiss the draft. New messages appear live, and a reply is held back if someone else wrote first.
+- **Other programs** can read, open and update tickets through a [JSON:API](docs/API.md), and get signed webhooks when something happens.
 - **Admins** invite the team, set a first-reply deadline and get an email when a ticket misses it.
 
 | Inbox | Help articles |
@@ -53,12 +54,13 @@ If your user ID is not 1000, start with `HOST_UID=$(id -u) HOST_GID=$(id -g) doc
 
 ## How it is built
 
-One Laravel app split into four modules. Architecture tests fail the build if a module uses something it should not.
+One Laravel app split into five modules. Architecture tests fail the build if a module uses something it should not.
 
 ```mermaid
 flowchart LR
     Assist[Assist: AI drafts] --> Tickets[Tickets: portal, inbox, deadlines]
     Assist --> Knowledge[Knowledge: articles, search]
+    Integrations[Integrations: API, webhooks] --> Tickets
     Tickets --> Tenancy[Tenancy: companies, team, roles]
     Knowledge --> Tenancy
 ```
@@ -72,6 +74,8 @@ Problems worth reading about:
 | Learning from answers the AI did not have | [`DraftArticle`](app/Modules/Assist/Jobs/DraftArticle.php), [`TeachTest`](tests/Feature/Assist/TeachTest.php) |
 | Stopping the AI from making things up | [`GenerateDraft`](app/Modules/Assist/Jobs/GenerateDraft.php), [`DraftTest`](tests/Feature/Assist/DraftTest.php) |
 | Live updates that cannot leak private text | [`TicketChanged`](app/Modules/Tickets/Events/TicketChanged.php) |
+| Repeating an API request without doing the work twice | [`Idempotent`](app/Modules/Integrations/Http/Middleware/Idempotent.php), [`ApiTest`](tests/Feature/Integrations/ApiTest.php) |
+| Webhooks that cannot be pointed at our own network | [`PublicAddress`](app/Modules/Integrations/Support/PublicAddress.php), [`WebhookTest`](tests/Feature/Integrations/WebhookTest.php) |
 | One-time codes that cannot be guessed | [`EmailCodes`](app/Support/EmailCodes.php) |
 | Different ways to assign tickets (Strategy pattern) | [`Assignment`](app/Modules/Tickets/Assignment) |
 
@@ -112,4 +116,4 @@ This runs Pint, PHPStan and Pest. GitHub Actions runs the same checks on every p
 
 ## Stack
 
-Laravel 13, PHP 8.4, Livewire 4, Laravel AI SDK, Reverb, PostgreSQL 17 with pgvector, FrankenPHP, Tailwind CSS 4, Pest, PHPStan, Docker and GitHub Actions.
+Laravel 13, PHP 8.4, Livewire 4, Laravel AI SDK, Sanctum, Reverb, PostgreSQL 17 with pgvector, FrankenPHP, Tailwind CSS 4, Pest, PHPStan, Docker and GitHub Actions.

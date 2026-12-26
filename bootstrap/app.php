@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Integrations\Http\ApiError;
 use App\Modules\Tenancy\Http\Middleware\SetCurrentOrganization;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,4 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(fn (Throwable $exception, Request $request) => $request->is('api/*')
+            ? ApiError::render($exception)
+            : null);
     })->create();

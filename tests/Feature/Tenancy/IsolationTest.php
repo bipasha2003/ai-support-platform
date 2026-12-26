@@ -117,7 +117,7 @@ test('queued jobs run for the company that queued them', function () {
 
     expect(app(CurrentOrganization::class)->isSet())->toBeFalse();
 
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     expect(DB::table('failed_jobs')->count())->toBe(0)
         ->and(Cache::get("seen-by-{$this->companyA->id}"))->toBe([$this->alice->id])

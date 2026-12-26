@@ -7,6 +7,7 @@ use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tickets\Enums\TicketEventType;
 use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\TicketStatusChanged;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,6 +99,8 @@ class Ticket extends Model
         $previous = $this->status;
         $this->update(['status' => $next]);
         $this->record(TicketEventType::StatusChanged, $actorName, ['from' => $previous->value, 'to' => $next->value]);
+
+        TicketStatusChanged::dispatch($this->id, $previous, $next);
     }
 
     /**

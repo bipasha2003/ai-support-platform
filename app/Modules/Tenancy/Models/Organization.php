@@ -11,8 +11,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
+ * API tokens belong to the company, so they keep working when a person leaves.
+ *
  * @property int $id
  * @property string $name
  * @property string $slug
@@ -25,7 +28,7 @@ use Illuminate\Support\Carbon;
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
-    use HasFactory;
+    use HasApiTokens, HasFactory;
 
     public function getRouteKeyName(): string
     {

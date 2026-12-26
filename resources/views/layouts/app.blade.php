@@ -9,6 +9,7 @@
         ['articles.index', 'articles.*', 'book-open', __('Help articles')],
         ['team.index', 'team.*', 'users', __('Team')],
         ...($user->can('manageSettings', $company) ? [['tickets.settings', 'tickets.settings', 'adjustments-horizontal', __('Ticket settings')]] : []),
+        ...($user->can('manageIntegrations', $company) ? [['integrations.index', 'integrations.*', 'code-bracket', __('API and webhooks')]] : []),
     ] : [];
 @endphp
 <!DOCTYPE html>

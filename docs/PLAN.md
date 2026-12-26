@@ -26,6 +26,7 @@ The app is one Laravel codebase split into modules. This keeps deployment and tr
 | `Tickets` | Customers, tickets, messages, assignment, deadlines, history |
 | `Knowledge` | Articles, chunking, embeddings, search |
 | `Assist` | Draft generation, sources, review |
+| `Integrations` | Public API, API tokens, webhooks |
 
 Each module lives in `app/Modules/<Name>`. `Tenancy` is the base: every module may use it, and it may not use any of them. Architecture tests enforce this, and also check that every company-owned model is limited to one company.
 
@@ -99,6 +100,9 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Old article text in answers | Editing an article takes it out of search until the new text is indexed |
 | The AI not knowing an answer | The agent's reply is drafted as an article. Every sentence and number must match the reply, and an admin must publish it |
 | Deleting an article the AI depends on | Everyone can write and edit, but only admins can delete or approve suggestions |
+| An API client repeating a request after a timeout | The `Idempotency-Key` is saved in the same transaction as the work. A second request waits, then gets the same answer |
+| Webhooks used to reach our database or AI | Only public `https` addresses are allowed. The address is checked on every attempt and the connection is pinned to it, and redirects are not followed |
+| API access when a person leaves | Tokens belong to the company, not to a user |
 | Slow AI delaying emails | AI jobs have their own queue and worker |
 | Alerting twice about one overdue ticket | The ticket row is locked and checked again before the email is queued |
 | Invalid status changes | One status enum defines the allowed moves, and every change goes through it |
@@ -116,7 +120,7 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Vector search | `whereVectorSimilarTo` on article chunks |
 | Expanded PHP attributes | Controller authorization, job retries and backoff |
 | `Queue::route` | Separate `ai` and `default` queues, so slow AI calls do not delay alerts |
-| JSON:API resources | Public API, after version 1 |
+| JSON:API resources | Public API |
 
 ## Build order
 
@@ -132,6 +136,7 @@ Each milestone ends with passing tests and a working app.
 | 6 ✅ | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
 | 7 ✅ | **Deadlines:** first-response target, scheduler, alerts | An overdue ticket alerts the admins exactly once |
 | 8 ✅ | **Finish:** demo data, own design, screenshots, README | A visitor understands the app from the README and can run it with one command |
+| 9 ✅ | **API and webhooks:** company tokens, JSON:API, idempotency, signed webhooks | Ten identical requests at once create one ticket, and webhooks cannot reach our own network |
 
 Automated tests use the AI SDK's fakes, so they need no API key and cost nothing.
 

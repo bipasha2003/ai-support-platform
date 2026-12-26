@@ -55,6 +55,17 @@ services:
       init:
         condition: service_completed_successfully
 
+  # Other companies' servers can be slow, so webhooks also have their own worker.
+  queue-webhooks:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--queue=webhooks", "--sleep=0.5", "--timeout=30", "--max-time=60"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
   scheduler:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
