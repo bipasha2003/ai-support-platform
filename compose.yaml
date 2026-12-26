@@ -1,0 +1,83 @@
+x-app: &app
+  build:
+    context: .
+    target: dev
+    args:
+      UID: ${HOST_UID:-1000}
+      GID: ${HOST_GID:-1000}
+  image: ai-support-platform-dev
+  volumes:
+    - .:/app
+
+services:
+  # Runs once on every start: installs packages, creates .env, migrates.
+  init:
+    <<: *app
+    command: ["sh", "docker/init.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    environment:
+      SERVER_NAME: ":8000"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:listen", "--tries=3"]
+    healthcheck:
+      disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  vite:
+    image: node:22-slim
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /app
+    environment:
+      npm_config_cache: /tmp/.npm
+    command: ["sh", "-c", "npm install --no-fund --no-audit && exec npm run dev"]
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U support -d support"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"
+
+volumes:
+  db-data:

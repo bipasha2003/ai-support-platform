@@ -127,10 +127,11 @@ The app needs a web process, an always-on queue worker, a scheduler and a WebSoc
 
 | Option | Fit |
 |---|---|
-| **Laravel Cloud** (recommended) | Offers all four, plus PostgreSQL. Paid, with a starter plan |
+| **Oracle Cloud Always Free** (chosen) | An ARM server with 2 CPUs and 12 GB of memory runs all four with Docker, at no cost. We maintain the server ourselves |
+| **Laravel Cloud** | Offers all four, plus PostgreSQL. Paid, with a starter plan. This is the fallback |
 | **Vercel** | Can run the web part in a container. Workers would need Vercel Daemons, which are in beta, and Reverb would probably need a separate host |
 
-Prices, trial terms and pgvector support will be checked again at milestone 8.
+Every Docker image must support ARM. The first deployment happens after milestone 3, and milestone 8 finishes the public demo. Oracle may reclaim servers it considers idle, so the database needs backups stored elsewhere.
 
 ## Git workflow
 
