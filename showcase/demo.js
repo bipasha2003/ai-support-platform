@@ -32,8 +32,8 @@ const message = (author, text, mine) => el('div', { className: mine ? 'message m
 
 function ticket(question, waiting) {
   return el('div', { className: 'ticket' },
-    el('span', { className: waiting ? 'stub waiting' : 'stub' }, String(number)),
-    el('div', {}, el('h4', { className: 'subject' }, question.subject), el('p', { className: 'small' }, waiting ? 'Waiting for the team' : 'Answered')));
+    el('span', { className: waiting ? 'dot waiting' : 'dot' }),
+    el('div', {}, el('h4', {}, question.subject), el('p', { className: 'small' }, `#${number}, ${waiting ? 'waiting for the team' : 'answered'}`)));
 }
 
 function start(focus) {
@@ -76,9 +76,9 @@ function showDraft(question) {
   const [label, box] = replyBox('draft', 'Edit it if you like');
   box.value = question.reply;
   agent.lastChild.replaceWith(el('div', { className: 'draft' },
-    el('div', {}, el('h4', {}, 'Suggested reply'), el('p', { className: 'small' }, 'Written by AI. The customer sees nothing until you send it.')),
+    el('div', {}, el('h4', {}, 'Suggested reply'), el('p', { className: 'small' }, 'Written by AI, not sent yet')),
     el('div', {}, label, box),
-    el('details', {}, el('summary', {}, `Based on "${title}"`), el('p', {}, text)),
+    el('details', {}, el('summary', {}, `From the article "${title}"`), el('p', {}, text)),
     el('div', { className: 'actions' }, button('Send this reply', () => send(question, box)))));
 }
 

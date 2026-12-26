@@ -1,1 +1,1 @@
-<div {{ $attributes->class('rounded-md border border-line bg-surface p-5') }}>{{ $slot }}</div>
+<div {{ $attributes->class('rounded-[6px] border border-line bg-surface p-4') }}>{{ $slot }}</div>

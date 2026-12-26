@@ -2,7 +2,7 @@
 # {{ __('Your :sender code', ['sender' => $senderName]) }}
 
 <x-mail::panel>
-<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center; margin: 0; color: #14234a;">{{ $code }}</p>
+<p style="font-size: 28px; font-weight: 600; letter-spacing: 6px; text-align: center; margin: 0; color: #1c1f21;">{{ $code }}</p>
 </x-mail::panel>
 
 {{ __('Enter it on the page where you asked for it. It works once, for :minutes minutes.', ['minutes' => $minutes]) }}

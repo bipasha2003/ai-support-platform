@@ -12,11 +12,8 @@ export default defineConfig({
             ],
             refresh: true,
             fonts: [
-                bunny('Barlow', {
+                bunny('Libre Franklin', {
                     weights: [400, 500, 600],
-                }),
-                bunny('Barlow Condensed', {
-                    weights: [600],
                 }),
             ],
         }),

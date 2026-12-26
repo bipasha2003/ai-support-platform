@@ -90,7 +90,7 @@ new class extends Component {
 
 <div>
     @if ($this->suggestion)
-        <x-ui.panel class="space-y-5 border-2 border-dashed border-brand!">
+        <x-ui.panel class="space-y-4">
             <div>
                 <x-ui.heading size="lg">{{ __('Teach the AI') }}</x-ui.heading>
                 <x-ui.text>
@@ -99,14 +99,14 @@ new class extends Component {
                 </x-ui.text>
             </div>
 
-            <details class="group rounded-md bg-paper" wire:key="source-{{ $suggestionId }}">
-                <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-3 font-medium">
-                    <flux:icon name="chevron-right" variant="mini" class="size-4 transition-transform group-open:rotate-90" />
+            <details class="group rounded-[5px] bg-subtle" wire:key="source-{{ $suggestionId }}">
+                <summary class="flex min-h-9 cursor-pointer items-center gap-1.5 px-3 text-sm">
+                    <flux:icon name="chevron-right" variant="mini" class="size-4 group-open:rotate-90" />
                     {{ __('From ticket :number: :subject', ['number' => $this->suggestion->ticket->number, 'subject' => $this->suggestion->ticket->subject]) }}
                 </summary>
-                <div class="space-y-3 px-3 pb-3">
+                <div class="divide-y divide-line px-3">
                     <x-ticket.message :author="$this->suggestion->question->author_name">{{ $this->suggestion->question->body }}</x-ticket.message>
-                    <x-ticket.message :author="$this->suggestion->reply->author_name" agent mine>{{ $this->suggestion->reply->body }}</x-ticket.message>
+                    <x-ticket.message :author="$this->suggestion->reply->author_name" agent>{{ $this->suggestion->reply->body }}</x-ticket.message>
                 </div>
             </details>
 

@@ -60,12 +60,12 @@ enum TicketStatus: string
     }
 
     /**
-     * The badge style. Yellow always means the customer is waiting for the team.
+     * The colour of the status dot. Orange always means the customer is waiting for the team.
      */
     public function tone(): string
     {
         return match ($this) {
-            self::Open => 'stub',
+            self::Open => 'waiting',
             self::Pending => 'brand',
             self::Resolved => 'good',
             self::Closed => 'neutral',

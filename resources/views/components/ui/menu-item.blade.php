@@ -1,6 +1,6 @@
 @props(['href' => null, 'type' => 'button', 'danger' => false])
 
-@php($classes = ['flex min-h-10 w-full cursor-pointer items-center gap-2 rounded px-3 text-start', $danger ? 'text-bad hover:bg-bad-soft' : 'hover:bg-brand-soft'])
+@php($classes = ['flex min-h-8 max-sm:min-h-11 w-full cursor-pointer items-center gap-2 rounded-[4px] px-2.5 text-start', $danger ? 'text-bad hover:bg-bad-soft' : 'hover:bg-subtle'])
 
 @if ($href)
     <a href="{{ $href }}" {{ $attributes->class($classes) }}>{{ $slot }}</a>

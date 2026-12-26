@@ -45,10 +45,10 @@ new #[Title('Ask a question')] #[Layout('layouts::portal')] class extends Compon
     }
 }; ?>
 
-<section class="space-y-8">
+<section class="space-y-5">
     <x-ui.page-header :title="__('Ask a question')" :back="route('portal.tickets.index')" :back-label="__('Your tickets')" />
 
-    <form wire:submit="open" class="space-y-6">
+    <form wire:submit="open" class="space-y-4">
         <x-ui.input wire:model="name" :label="__('Your name')" required maxlength="100" autocomplete="name" />
         <x-ui.input wire:model="subject" :label="__('What is it about?')" required maxlength="150" />
         <x-ui.textarea wire:model="body" :label="__('Your question')" :hint="__('Include details such as an order number if you have one.')" rows="7" required maxlength="10000" />

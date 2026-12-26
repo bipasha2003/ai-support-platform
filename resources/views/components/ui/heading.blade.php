@@ -3,10 +3,10 @@
 @php($tag = 'h'.(int) $level)
 
 <{{ $tag }} {{ $attributes->class([
-    'text-ink text-balance',
+    'font-semibold text-ink',
     match ($size) {
-        'xl' => 'font-sign text-4xl leading-tight font-semibold',
-        'lg' => 'font-sign text-2xl leading-tight font-semibold',
-        default => 'text-base font-semibold',
+        'xl' => 'text-xl tracking-[-0.01em]',
+        'lg' => 'text-lg',
+        default => 'text-base',
     },
 ]) }}>{{ $slot }}</{{ $tag }}>

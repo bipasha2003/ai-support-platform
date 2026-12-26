@@ -8,6 +8,7 @@ use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use App\Modules\Tickets\Models\Ticket;
+use Carbon\CarbonInterface;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -141,17 +142,16 @@ new class extends Component {
     }
 }; ?>
 
-<section class="space-y-8">
+<section class="space-y-5">
     <x-ui.page-header :title="$this->ticket->subject" :back="route('tickets.index')" :back-label="__('Tickets')">
-        {{ __('Ticket :number from :name', ['number' => $this->ticket->number, 'name' => $this->ticket->customer->displayName()]) }}
-        <span class="break-all">({{ $this->ticket->customer->email }})</span>
+        #{{ $this->ticket->number }} {{ $this->ticket->customer->displayName() }}, <span class="break-all">{{ $this->ticket->customer->email }}</span>
     </x-ui.page-header>
 
-    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_14rem]">
         <div class="space-y-6">
-            <div class="space-y-3">
+            <div class="divide-y divide-line border-y border-line">
                 @foreach ($this->ticket->messages as $message)
-                    <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :mine="$message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
+                    <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
                 @endforeach
             </div>
 
@@ -172,15 +172,15 @@ new class extends Component {
             @endif
         </div>
 
-        <aside class="space-y-6" aria-label="{{ __('Ticket details') }}">
+        <aside class="space-y-4 lg:border-s lg:border-line lg:ps-6" aria-label="{{ __('Ticket details') }}">
             <div class="grid gap-1.5">
-                <x-ui.heading>{{ __('Status') }}</x-ui.heading>
+                <h2 class="text-sm text-muted">{{ __('Status') }}</h2>
                 @if ($this->ticket->status->nextStatuses() === [])
                     <div><x-ticket.status :status="$this->ticket->status" /></div>
                 @else
                     <x-ui.menu :label="__('Change status')">
                         <x-slot:trigger>
-                            <x-ui.button size="sm">{{ $this->ticket->status->label() }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                            <x-ui.button size="sm">{{ $this->ticket->status->label() }} <flux:icon name="chevron-down" variant="micro" class="size-3.5 text-muted" /></x-ui.button>
                         </x-slot:trigger>
                         @foreach ($this->ticket->status->nextStatuses() as $next)
                             <x-ui.menu-item wire:click="changeStatus('{{ $next->value }}')">{{ $next->label() }}</x-ui.menu-item>
@@ -191,20 +191,20 @@ new class extends Component {
 
             @if ($this->ticket->isAwaitingFirstReply())
                 <div class="grid gap-1.5">
-                    <x-ui.heading>{{ __('First reply') }}</x-ui.heading>
+                    <h2 class="text-sm text-muted">{{ __('First reply') }}</h2>
                     <div>
                         <x-ui.badge :tone="$this->ticket->first_response_due_at->isPast() ? 'bad' : 'neutral'">
-                            {{ $this->ticket->first_response_due_at->isPast() ? __('Overdue') : __('Due :when', ['when' => $this->ticket->first_response_due_at->diffForHumans()]) }}
+                            {{ $this->ticket->first_response_due_at->isPast() ? __('Overdue') : __('Due :when', ['when' => $this->ticket->first_response_due_at->diffForHumans(['options' => CarbonInterface::ROUND])]) }}
                         </x-ui.badge>
                     </div>
                 </div>
             @endif
 
             <div class="grid gap-1.5">
-                <x-ui.heading>{{ __('Assigned to') }}</x-ui.heading>
+                <h2 class="text-sm text-muted">{{ __('Assigned to') }}</h2>
                 <x-ui.menu :label="__('Assign ticket')">
                     <x-slot:trigger>
-                        <x-ui.button size="sm">{{ $this->ticket->assignee?->user->name ?? __('Nobody') }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                        <x-ui.button size="sm">{{ $this->ticket->assignee?->user->name ?? __('Nobody') }} <flux:icon name="chevron-down" variant="micro" class="size-3.5 text-muted" /></x-ui.button>
                     </x-slot:trigger>
                     @foreach ($this->team as $member)
                         <x-ui.menu-item wire:click="assign({{ $member->id }})">{{ $member->user->name }}</x-ui.menu-item>
@@ -216,10 +216,10 @@ new class extends Component {
             </div>
 
             <div class="grid gap-1.5">
-                <x-ui.heading>{{ __('Priority') }}</x-ui.heading>
+                <h2 class="text-sm text-muted">{{ __('Priority') }}</h2>
                 <x-ui.menu :label="__('Change priority')">
                     <x-slot:trigger>
-                        <x-ui.button size="sm">{{ $this->ticket->priority->label() }} <flux:icon name="chevron-down" variant="mini" class="size-4" /></x-ui.button>
+                        <x-ui.button size="sm">{{ $this->ticket->priority->label() }} <flux:icon name="chevron-down" variant="micro" class="size-3.5 text-muted" /></x-ui.button>
                     </x-slot:trigger>
                     @foreach (TicketPriority::cases() as $priority)
                         <x-ui.menu-item wire:click="changePriority('{{ $priority->value }}')">{{ $priority->label() }}</x-ui.menu-item>
@@ -228,8 +228,8 @@ new class extends Component {
             </div>
 
             <div class="grid gap-3">
-                <x-ui.heading>{{ __('History') }}</x-ui.heading>
-                <ol class="grid gap-3 text-sm">
+                <h2 class="text-sm text-muted">{{ __('History') }}</h2>
+                <ol class="grid gap-2.5 text-sm">
                     @foreach ($this->ticket->events as $event)
                         <li wire:key="event-{{ $event->id }}">
                             {{ $event->description() }}

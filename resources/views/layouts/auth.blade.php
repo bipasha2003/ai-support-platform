@@ -3,13 +3,11 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="grid min-h-dvh grid-rows-[auto_1fr]">
-        <header class="bg-counter px-6 py-4 text-white">
-            <div class="mx-auto max-w-md"><x-brand wire:navigate /></div>
-        </header>
-        <main class="px-6 py-10 sm:py-16">
-            <div class="mx-auto max-w-md">{{ $slot }}</div>
-        </main>
+    <body class="min-h-dvh px-5">
+        <div class="mx-auto max-w-sm py-10 sm:pt-20">
+            <x-brand wire:navigate />
+            <main class="mt-10">{{ $slot }}</main>
+        </div>
         @persist('toast')
             <flux:toast.group><flux:toast /></flux:toast.group>
         @endpersist

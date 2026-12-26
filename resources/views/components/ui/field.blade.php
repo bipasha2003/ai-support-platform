@@ -1,6 +1,6 @@
 @props(['id', 'field' => null, 'label' => null, 'hint' => null])
 
-<div {{ $attributes->class('grid gap-1.5') }}>
+<div {{ $attributes->class('grid gap-1') }}>
     @if ($label)
         <label for="{{ $id }}" class="font-medium">{{ $label }}</label>
     @endif

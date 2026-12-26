@@ -1,10 +1,10 @@
-<div class="space-y-8">
+<div class="space-y-6">
     <x-ui.page-header :title="__('Your settings')" />
 
-    <nav aria-label="{{ __('Settings') }}" class="flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label="{{ __('Settings') }}" class="flex gap-5 overflow-x-auto border-b border-line">
         @foreach (['profile.edit' => __('Profile'), 'security.edit' => __('Security'), 'appearance.edit' => __('Appearance')] as $route => $label)
             @php($active = request()->routeIs($route))
-            <a href="{{ route($route) }}" wire:navigate @if ($active) aria-current="page" @endif @class(['-mb-px flex min-h-11 items-center border-b-3 px-3 font-medium', 'border-brand text-brand' => $active, 'border-transparent text-muted hover:text-ink' => ! $active])>{{ $label }}</a>
+            <a href="{{ route($route) }}" wire:navigate @if ($active) aria-current="page" @endif @class(['-mb-px flex min-h-10 items-center border-b-2', 'border-ink font-medium' => $active, 'border-transparent text-muted hover:text-ink' => ! $active])>{{ $label }}</a>
         @endforeach
     </nav>
 

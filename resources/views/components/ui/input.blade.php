@@ -13,13 +13,13 @@
             type="{{ $type }}"
             @if ($viewable) x-bind:type="shown ? 'text' : 'password'" @endif
             @if ($field && $errors->has($field)) aria-invalid="true" aria-describedby="{{ $id }}-error" @elseif ($hint) aria-describedby="{{ $id }}-hint" @endif
-            {{ $attributes->except(['class', 'id'])->class(['h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/30 aria-invalid:border-bad disabled:opacity-60', 'pe-12' => $viewable]) }}
+            {{ $attributes->except(['class', 'id'])->class(['h-9 max-sm:h-11 w-full rounded-[5px] border border-field bg-surface px-2.5 text-base text-ink max-sm:text-[1rem] placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/25 aria-invalid:border-bad disabled:opacity-60', 'pe-12' => $viewable]) }}
         />
 
         @if ($viewable)
-            <button type="button" class="absolute inset-y-0 end-0 grid w-11 cursor-pointer place-content-center text-muted hover:text-ink" x-on:click="shown = ! shown" x-bind:aria-label="shown ? '{{ __('Hide password') }}' : '{{ __('Show password') }}'">
-                <flux:icon name="eye" class="size-5" x-show="! shown" />
-                <flux:icon name="eye-slash" class="size-5" x-show="shown" x-cloak />
+            <button type="button" class="absolute inset-y-0 end-0 grid w-10 cursor-pointer place-content-center text-muted hover:text-ink" x-on:click="shown = ! shown" x-bind:aria-label="shown ? '{{ __('Hide password') }}' : '{{ __('Show password') }}'">
+                <flux:icon name="eye" class="size-4" x-show="! shown" />
+                <flux:icon name="eye-slash" class="size-4" x-show="shown" x-cloak />
             </button>
         @endif
     </div>

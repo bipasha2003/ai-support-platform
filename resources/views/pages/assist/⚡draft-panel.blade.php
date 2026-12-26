@@ -110,30 +110,29 @@ new class extends Component {
             @break
 
         @case(DraftStatus::Ready)
-            <x-ui.panel class="space-y-5 border-2 border-dashed border-brand!">
-                <div>
-                    <x-ui.heading size="lg">{{ __('Suggested reply') }}</x-ui.heading>
-                    <x-ui.text size="sm">{{ __('Written by AI. The customer sees nothing until you send it.') }}</x-ui.text>
+            <x-ui.panel class="p-0!">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 rounded-t-[5px] border-b border-line bg-subtle px-4 py-2.5">
+                    <x-ui.heading>{{ __('Suggested reply') }}</x-ui.heading>
+                    <span class="text-sm text-muted">{{ __('Written by AI, not sent yet') }}</span>
                 </div>
 
-                <x-ui.textarea wire:model="body" id="draft-body" :aria-label="__('Suggested reply')" rows="6" maxlength="10000" />
+                <div class="space-y-3 p-4">
+                    <x-ui.textarea wire:model="body" id="draft-body" :aria-label="__('Suggested reply')" rows="4" maxlength="10000" />
 
-                <div class="space-y-2">
-                    <x-ui.heading level="3">{{ __('Based on') }}</x-ui.heading>
                     @foreach ($this->draft->sources->unique('article_id') as $source)
-                        <details wire:key="source-{{ $source->id }}" class="group rounded-md bg-paper">
-                            <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-3 font-medium">
-                                <flux:icon name="chevron-right" variant="mini" class="size-4 transition-transform group-open:rotate-90" />
-                                {{ $source->title }}
+                        <details wire:key="source-{{ $source->id }}" class="group">
+                            <summary class="flex min-h-8 cursor-pointer items-center gap-1.5 text-sm text-muted hover:text-ink">
+                                <flux:icon name="chevron-right" variant="micro" class="size-3.5 group-open:rotate-90" />
+                                {{ __('From the article ":title"', ['title' => $source->title]) }}
                             </summary>
-                            <p class="px-3 pb-3 text-sm leading-relaxed whitespace-pre-wrap text-muted">{{ $source->excerpt }}</p>
+                            <p class="mt-1 border-s-2 border-line ps-3 text-sm leading-relaxed whitespace-pre-wrap text-muted">{{ $source->excerpt }}</p>
                         </details>
                     @endforeach
-                </div>
 
-                <div class="flex flex-wrap gap-3">
-                    <x-ui.button variant="primary" wire:click="send">{{ __('Send this reply') }}</x-ui.button>
-                    <x-ui.button variant="quiet" wire:click="dismiss">{{ __('Dismiss') }}</x-ui.button>
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button variant="primary" wire:click="send">{{ __('Send this reply') }}</x-ui.button>
+                        <x-ui.button variant="quiet" wire:click="dismiss">{{ __('Dismiss') }}</x-ui.button>
+                    </div>
                 </div>
             </x-ui.panel>
             @break

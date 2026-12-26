@@ -113,7 +113,7 @@ new class extends Component {
 
                 @if (filled($recoveryCodes))
                     <div
-                        class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-paper"
+                        class="grid gap-1 p-4 font-mono text-sm rounded-lg bg-subtle"
                         role="list"
                         aria-label="{{ __('Recovery codes') }}"
                     >

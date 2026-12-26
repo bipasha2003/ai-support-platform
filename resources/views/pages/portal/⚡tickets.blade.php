@@ -37,7 +37,7 @@ new #[Title('Your tickets')] #[Layout('layouts::portal')] class extends Componen
     }
 }; ?>
 
-<section class="space-y-8">
+<section class="space-y-5">
     <x-ui.page-header :title="__('Your tickets')">
         <x-slot:actions>
             <x-ui.button variant="primary" :href="route('portal.tickets.create')" wire:navigate>{{ __('Ask a question') }}</x-ui.button>
@@ -49,14 +49,12 @@ new #[Title('Your tickets')] #[Layout('layouts::portal')] class extends Componen
             {{ __('Ask a question and our reply will appear here. We also email you when we answer.') }}
         </x-ui.empty>
     @else
-        <ul class="grid gap-3">
+        <ul class="divide-y divide-line border-y border-line">
             @foreach ($this->tickets as $ticket)
-                <li wire:key="ticket-{{ $ticket->id }}">
-                    <x-ticket.card :number="$ticket->number" :subject="$ticket->subject" :href="route('portal.tickets.show', $ticket->number)">
-                        {{ __('Updated :when', ['when' => $ticket->last_message_at->diffForHumans()]) }}
-                        <x-slot:status><x-ticket.status :status="$ticket->status" for-customer /></x-slot:status>
-                    </x-ticket.card>
-                </li>
+                <x-ticket.row wire:key="ticket-{{ $ticket->id }}" :number="$ticket->number" :subject="$ticket->subject" :href="route('portal.tickets.show', $ticket->number)">
+                    {{ __('Updated :when', ['when' => $ticket->last_message_at->diffForHumans()]) }}
+                    <x-slot:status><x-ticket.status :status="$ticket->status" for-customer /></x-slot:status>
+                </x-ticket.row>
             @endforeach
         </ul>
         <x-ui.pager :paginator="$this->tickets" />

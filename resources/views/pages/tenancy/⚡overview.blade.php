@@ -72,27 +72,23 @@ new #[Title('Overview')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-10">
+<section class="space-y-7">
     <x-ui.page-header :title="$this->organization->name" />
 
-    <article class="ticket max-w-2xl [--stub-width:9rem]">
-        <div class="ticket-stub py-8 text-7xl!" @if ($this->waiting > 0) data-waiting @endif>{{ $this->waiting }}</div>
-        <div class="flex flex-col justify-center gap-4 p-6 ps-8">
-            <div>
-                <x-ui.heading size="lg">{{ trans_choice('{0} Nobody is waiting|{1} customer is waiting for a reply|[2,*] customers are waiting for a reply', $this->waiting) }}</x-ui.heading>
-                @if ($this->overdue > 0)
-                    <p class="font-medium text-bad">{{ trans_choice('{1} :count is past its first-reply deadline|[2,*] :count are past their first-reply deadline', $this->overdue) }}</p>
-                @endif
-            </div>
-            <div><x-ui.button variant="primary" :href="route('tickets.index')" wire:navigate>{{ __('Open tickets') }}</x-ui.button></div>
-        </div>
-    </article>
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-2 text-lg">
+        @if ($this->waiting > 0) <span class="size-2.5 rounded-full bg-waiting" aria-hidden="true"></span> @endif
+        {{ trans_choice('{0} No customer is waiting for a reply.|{1} 1 customer is waiting for a reply.|[2,*] :count customers are waiting for a reply.', $this->waiting) }}
+        @if ($this->overdue > 0)
+            <span class="text-bad">{{ trans_choice('{1} :count is past its deadline.|[2,*] :count are past their deadline.', $this->overdue) }}</span>
+        @endif
+        <x-ui.link :href="route('tickets.index')" class="text-base" wire:navigate>{{ __('Go to tickets') }}</x-ui.link>
+    </p>
 
-    <dl class="grid gap-x-10 gap-y-6 border-t border-line pt-6 sm:grid-cols-3">
+    <dl class="grid gap-x-10 gap-y-4 border-y border-line py-4 sm:grid-cols-3">
         @foreach ($this->facts as [$label, $value, $note])
             <div>
-                <dt class="text-muted">{{ $label }}</dt>
-                <dd class="text-xl font-semibold">{{ $value }}</dd>
+                <dt class="text-sm text-muted">{{ $label }}</dt>
+                <dd class="text-lg font-semibold">{{ $value }}</dd>
                 @if ($note) <dd class="text-sm text-muted">{{ $note }}</dd> @endif
             </div>
         @endforeach
@@ -106,14 +102,14 @@ new #[Title('Overview')] class extends Component {
     @endif
 
     @if (in_array(false, array_column($this->steps, 0), true))
-        <div class="max-w-2xl space-y-4">
+        <div class="max-w-2xl space-y-2">
             <x-ui.heading size="lg">{{ __('Finish setting up') }}</x-ui.heading>
             <ul class="divide-y divide-line border-y border-line">
                 @foreach ($this->steps as [$done, $title, $text, $url])
-                    <li class="flex items-center gap-4 py-3">
-                        <flux:icon :name="$done ? 'check-circle' : 'minus-circle'" :variant="$done ? 'solid' : 'outline'" @class(['size-6 shrink-0', 'text-good' => $done, 'text-muted' => ! $done]) />
+                    <li class="flex items-center gap-3 py-2.5">
+                        <flux:icon :name="$done ? 'check-circle' : 'minus-circle'" :variant="$done ? 'solid' : 'outline'" @class(['size-5 shrink-0', 'text-good' => $done, 'text-muted' => ! $done]) />
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold">{{ $title }} @if ($done) <span class="sr-only">{{ __('(done)') }}</span> @endif</p>
+                            <p class="font-medium">{{ $title }} @if ($done) <span class="sr-only">{{ __('(done)') }}</span> @endif</p>
                             <p class="text-sm break-words text-muted">{{ $text }}</p>
                         </div>
                         @unless ($done)

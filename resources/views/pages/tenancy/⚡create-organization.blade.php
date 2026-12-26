@@ -20,10 +20,10 @@ new #[Title('Create your company')] class extends Component {
     }
 }; ?>
 
-<section class="max-w-lg space-y-8">
+<section class="max-w-lg space-y-5">
     <x-ui.page-header :title="__('Create your company')">{{ __('Your tickets, help articles and team stay separate from every other company.') }}</x-ui.page-header>
 
-    <form wire:submit="create" class="space-y-6">
+    <form wire:submit="create" class="space-y-4">
         <x-ui.input wire:model="name" :label="__('Company name')" :hint="__('Customers see this on your help page.')" required autofocus maxlength="100" />
         <x-ui.button variant="primary" type="submit">{{ __('Create company') }}</x-ui.button>
     </form>

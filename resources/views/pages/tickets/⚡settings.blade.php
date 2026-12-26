@@ -60,10 +60,10 @@ new #[Title('Ticket settings')] class extends Component {
     }
 }; ?>
 
-<section class="max-w-lg space-y-8">
+<section class="max-w-lg space-y-5">
     <x-ui.page-header :title="__('Ticket settings')" />
 
-    <form wire:submit="save" class="space-y-6">
+    <form wire:submit="save" class="space-y-4">
         <x-ui.select wire:model="assignmentMode" :label="__('When a new ticket arrives')">
             @foreach (AssignmentMode::cases() as $mode)
                 <option value="{{ $mode->value }}">{{ $mode->label() }}</option>

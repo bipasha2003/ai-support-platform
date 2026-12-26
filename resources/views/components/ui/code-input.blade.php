@@ -16,6 +16,6 @@
         maxlength="6"
         placeholder="000000"
         @if ($field && $errors->has($field)) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
-        {{ $attributes->class('h-16 text-center font-sign text-4xl! font-semibold tracking-[0.35em] tabular-nums placeholder:text-line! w-full rounded-md border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/30 aria-invalid:border-bad disabled:opacity-60') }}
+        {{ $attributes->class('h-12 max-w-52 text-2xl! font-medium tracking-[0.3em] tabular-nums placeholder:text-field! w-full rounded-[5px] border border-field bg-surface px-2.5 text-base text-ink max-sm:text-[1rem] placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/25 aria-invalid:border-bad disabled:opacity-60') }}
     />
 </x-ui.field>

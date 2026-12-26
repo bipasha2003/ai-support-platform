@@ -237,7 +237,7 @@ new class extends Component {
 
                 <div class="space-y-4">
                     <div class="relative flex items-center justify-center w-full">
-                        <div class="absolute inset-0 w-full h-px top-1/2 bg-paper "></div>
+                        <div class="absolute inset-0 w-full h-px top-1/2 bg-subtle "></div>
                         <span class="relative px-2 text-sm bg-white  text-ink ">
                             {{ __('or, enter the code manually') }}
                         </span>
@@ -260,7 +260,7 @@ new class extends Component {
                     >
                         <div class="flex items-stretch w-full border rounded-xl ">
                             @empty($manualSetupKey)
-                                <div class="flex items-center justify-center w-full p-3 bg-paper ">
+                                <div class="flex items-center justify-center w-full p-3 bg-subtle ">
                                     <flux:icon.loading variant="mini"/>
                                 </div>
                             @else

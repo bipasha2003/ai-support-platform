@@ -71,17 +71,17 @@ new #[Layout('layouts::portal')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-8">
+<section class="space-y-5">
     <x-ui.page-header :title="$this->ticket->subject" :back="route('portal.tickets.index')" :back-label="__('Your tickets')">
         <div class="flex flex-wrap items-center gap-3">
-            {{ __('Ticket :number', ['number' => $this->ticket->number]) }}
+            #{{ $this->ticket->number }}
             <x-ticket.status :status="$this->ticket->status" for-customer />
         </div>
     </x-ui.page-header>
 
-    <div class="space-y-3" aria-live="polite">
+    <div class="divide-y divide-line border-y border-line" aria-live="polite">
         @foreach ($this->ticket->messages as $message)
-            <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :mine="! $message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
+            <x-ticket.message :author="$message->author_name" :agent="$message->isFromAgent()" :at="$message->created_at" wire:key="message-{{ $message->id }}">{{ $message->body }}</x-ticket.message>
         @endforeach
     </div>
 

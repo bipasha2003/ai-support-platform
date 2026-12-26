@@ -10,6 +10,6 @@
         id="{{ $id }}"
         rows="{{ $rows }}"
         @if ($field && $errors->has($field)) aria-invalid="true" aria-describedby="{{ $id }}-error" @elseif ($hint) aria-describedby="{{ $id }}-hint" @endif
-        {{ $attributes->except('id')->class('py-2.5 leading-relaxed w-full rounded-md border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/30 aria-invalid:border-bad disabled:opacity-60') }}
+        {{ $attributes->except('id')->class('py-2 leading-relaxed w-full rounded-[5px] border border-field bg-surface px-2.5 text-base text-ink max-sm:text-[1rem] placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/25 aria-invalid:border-bad disabled:opacity-60') }}
     ></textarea>
 </x-ui.field>

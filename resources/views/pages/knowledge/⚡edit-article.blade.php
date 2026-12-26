@@ -67,10 +67,10 @@ new class extends Component {
     }
 }; ?>
 
-<section class="max-w-2xl space-y-8">
+<section class="max-w-2xl space-y-5">
     <x-ui.page-header :title="$articleId ? __('Edit article') : __('Write an article')" :back="route('articles.index')" :back-label="__('Help articles')" />
 
-    <form wire:submit="save" class="space-y-6">
+    <form wire:submit="save" class="space-y-4">
         <x-ui.input wire:model="title" :label="__('Title')" :placeholder="__('Returns and refunds')" required maxlength="150" />
         <x-ui.textarea wire:model="body" :label="__('Article')" :hint="__('Use short paragraphs with a blank line between them. Write facts the way you would tell a customer.')" rows="16" required maxlength="50000" />
         <x-ui.checkbox wire:model="isPublished" :label="__('Published, so the AI can use it in replies')" />

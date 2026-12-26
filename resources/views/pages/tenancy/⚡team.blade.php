@@ -113,7 +113,7 @@ new #[Title('Team')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-8">
+<section class="space-y-5">
     <x-ui.page-header :title="__('Team')">{{ __('Agents answer tickets. Admins also manage the team and settings.') }}</x-ui.page-header>
 
     @can('manageMembers', $this->organization)
@@ -125,24 +125,24 @@ new #[Title('Team')] class extends Component {
                         <option value="{{ $option->value }}">{{ $option->label() }}</option>
                     @endforeach
                 </x-ui.select>
-                <x-ui.button variant="primary" type="submit" class="sm:mt-7.5">{{ __('Send invitation') }}</x-ui.button>
+                <x-ui.button variant="primary" type="submit" class="sm:mt-6.5">{{ __('Send invitation') }}</x-ui.button>
             </form>
         </x-ui.panel>
     @endcan
 
     <ul class="divide-y divide-line border-y border-line">
         @foreach ($this->memberships as $membership)
-            <li wire:key="member-{{ $membership->id }}" class="flex items-center gap-4 py-3">
+            <li wire:key="member-{{ $membership->id }}" class="flex items-center gap-3 py-2.5">
                 <x-ui.avatar :name="$membership->user->name" />
                 <div class="min-w-0 flex-1">
-                    <p class="truncate font-semibold">{{ $membership->user->name }}</p>
+                    <p class="truncate font-medium">{{ $membership->user->name }}</p>
                     <p class="truncate text-sm text-muted">{{ $membership->user->email }}</p>
                 </div>
-                <span class="text-muted">{{ $membership->role->label() }}</span>
+                <span class="text-sm text-muted">{{ $membership->role->label() }}</span>
                 @can('manageMembers', $this->organization)
                     <x-ui.menu :label="__('Manage :name', ['name' => $membership->user->name])" align="end">
                         <x-slot:trigger>
-                            <button type="button" class="grid size-11 cursor-pointer place-content-center rounded-md hover:bg-brand-soft" aria-label="{{ __('Manage :name', ['name' => $membership->user->name]) }}">
+                            <button type="button" class="grid size-9 max-sm:size-11 cursor-pointer place-content-center rounded-md hover:bg-subtle" aria-label="{{ __('Manage :name', ['name' => $membership->user->name]) }}">
                                 <flux:icon name="ellipsis-horizontal" />
                             </button>
                         </x-slot:trigger>
@@ -159,13 +159,13 @@ new #[Title('Team')] class extends Component {
 
         @can('manageMembers', $this->organization)
             @foreach ($this->invitations as $invitation)
-                <li wire:key="invitation-{{ $invitation->id }}" class="flex items-center gap-4 py-3">
-                    <span class="grid size-9 shrink-0 place-content-center rounded-full border-2 border-dashed border-line text-muted"><flux:icon name="envelope" variant="mini" class="size-4" /></span>
+                <li wire:key="invitation-{{ $invitation->id }}" class="flex items-center gap-3 py-2.5">
+                    <span class="grid size-8 shrink-0 place-content-center rounded-full border border-line text-muted"><flux:icon name="envelope" variant="mini" class="size-4" /></span>
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-semibold">{{ $invitation->email }}</p>
+                        <p class="truncate font-medium">{{ $invitation->email }}</p>
                         <p class="text-sm text-muted">{{ $invitation->isUsable() ? __('Invited, expires :when', ['when' => $invitation->expires_at->isoFormat('D MMM')]) : __('Invitation expired') }}</p>
                     </div>
-                    <span class="text-muted">{{ $invitation->role->label() }}</span>
+                    <span class="text-sm text-muted">{{ $invitation->role->label() }}</span>
                     <x-ui.button size="sm" variant="quiet" wire:click="cancelInvitation({{ $invitation->id }})">{{ __('Cancel') }}</x-ui.button>
                 </li>
             @endforeach

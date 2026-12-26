@@ -7,9 +7,9 @@
 
 <x-ui.field :$id :$field :$label :$hint :class="$attributes->get('class')">
     <div class="relative">
-        <select id="{{ $id }}" {{ $attributes->except(['class', 'id'])->class('h-11 appearance-none pe-10 w-full rounded-md border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/30 aria-invalid:border-bad disabled:opacity-60') }}>
+        <select id="{{ $id }}" {{ $attributes->except(['class', 'id'])->class('h-9 max-sm:h-11 appearance-none pe-9 w-full rounded-[5px] border border-field bg-surface px-2.5 text-base text-ink max-sm:text-[1rem] placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/25 aria-invalid:border-bad disabled:opacity-60') }}>
             {{ $slot }}
         </select>
-        <flux:icon name="chevron-down" variant="mini" class="pointer-events-none absolute end-3 top-3 size-5 text-muted" />
+        <flux:icon name="chevron-down" variant="mini" class="pointer-events-none absolute end-2.5 inset-y-0 my-auto size-4 text-muted" />
     </div>
 </x-ui.field>

@@ -1,9 +1,9 @@
 @props(['href' => null])
 
-<a href="{{ $href ?? route('home') }}" {{ $attributes->class('inline-flex items-center gap-2.5 font-sign text-2xl leading-none font-semibold') }}>
-    <svg viewBox="0 0 32 24" class="h-6 w-8 shrink-0" aria-hidden="true">
-        <path fill="#ffd23f" d="M3 0h26a3 3 0 0 1 3 3v5a4 4 0 0 0 0 8v5a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3v-5a4 4 0 0 0 0-8V3a3 3 0 0 1 3-3Z" />
-        <path fill="none" stroke="#14234a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m10.5 12.5 4 4 7.5-9" />
+<a href="{{ $href ?? route('home') }}" {{ $attributes->class('inline-flex items-center gap-2 text-lg leading-none font-semibold') }}>
+    <svg viewBox="0 0 20 20" class="size-5 shrink-0 text-brand" aria-hidden="true">
+        <path fill="currentColor" d="M3 2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6.2L6 19v-4H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" />
+        <path fill="none" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m6.5 8.7 2.4 2.4 4.6-5" />
     </svg>
     <span>{{ config('app.name') }}</span>
 </a>

@@ -55,7 +55,7 @@ new #[Title('Help articles')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-8" @if ($this->articles->contains(fn ($article) => $article->is_published && $article->indexed_at === null)) wire:poll.3s @endif>
+<section class="space-y-5" @if ($this->articles->contains(fn ($article) => $article->is_published && $article->indexed_at === null)) wire:poll.3s @endif>
     <x-ui.page-header :title="__('Help articles')">
         {{ __('The AI answers customers from published articles, and from nothing else.') }}
         <x-slot:actions>
@@ -74,9 +74,9 @@ new #[Title('Help articles')] class extends Component {
     @else
         <ul class="divide-y divide-line border-y border-line">
             @foreach ($this->articles as $article)
-                <li wire:key="article-{{ $article->id }}" class="relative flex items-center gap-4 px-1 py-3 hover:bg-brand-soft">
+                <li wire:key="article-{{ $article->id }}" class="relative flex items-center gap-4 px-2 py-2.5 hover:bg-subtle">
                     <div class="min-w-0 flex-1">
-                        <a href="{{ route('articles.edit', $article->id) }}" class="block truncate text-lg font-semibold after:absolute after:inset-0" wire:navigate>{{ $article->title }}</a>
+                        <a href="{{ route('articles.edit', $article->id) }}" class="block truncate font-medium after:absolute after:inset-0" wire:navigate>{{ $article->title }}</a>
                         <p class="text-sm text-muted">{{ __('Changed :when', ['when' => $article->updated_at->diffForHumans()]) }}</p>
                     </div>
                     @if (! $article->is_published)
@@ -91,9 +91,9 @@ new #[Title('Help articles')] class extends Component {
         </ul>
         <x-ui.pager :paginator="$this->articles" />
 
-        <x-ui.panel class="space-y-5">
+        <x-ui.panel class="space-y-3">
             <div>
-                <x-ui.heading size="lg">{{ __('Test a question') }}</x-ui.heading>
+                <x-ui.heading>{{ __('Test a question') }}</x-ui.heading>
                 <x-ui.text>{{ __('See which articles the AI would use.') }}</x-ui.text>
             </div>
             <form wire:submit="search" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
@@ -103,9 +103,9 @@ new #[Title('Help articles')] class extends Component {
             @if ($matches === [])
                 <x-ui.text>{{ __('No article is close enough. The AI would leave this question to your team.') }}</x-ui.text>
             @elseif ($matches)
-                <ol class="grid gap-3">
+                <ol class="grid gap-2">
                     @foreach ($matches as $match)
-                        <li class="rounded-md bg-paper p-4">
+                        <li class="rounded-[5px] bg-subtle px-3.5 py-3">
                             <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                                 <x-ui.link :href="route('articles.edit', $match['articleId'])" class="font-semibold" wire:navigate>{{ $match['title'] }}</x-ui.link>
                                 <span class="text-sm text-muted">{{ __(':percent% alike', ['percent' => round($match['similarity'] * 100)]) }}</span>
