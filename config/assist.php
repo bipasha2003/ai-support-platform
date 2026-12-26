@@ -16,4 +16,16 @@ return [
      */
     'minimum_support' => (float) env('AI_MINIMUM_SUPPORT', 0.63),
 
+    /*
+     * How alike a sentence in a suggested article and the agent's reply must be.
+     * Measured with nomic-embed-text: real facts scored 0.75 and up. A sentence
+     * planted by a customer scored 0.63.
+     */
+    'minimum_article_support' => (float) env('AI_MINIMUM_ARTICLE_SUPPORT', 0.72),
+
+    /*
+     * Above this, a suggestion counts as a copy of one that is already waiting.
+     */
+    'duplicate_similarity' => (float) env('AI_DUPLICATE_SIMILARITY', 0.9),
+
 ];

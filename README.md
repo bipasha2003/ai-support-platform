@@ -12,12 +12,15 @@ A customer support platform for many companies, built with Laravel 13. AI drafts
 
 - **Customers** ask questions on their company's help page. They sign in with a 6-digit code sent by email, so there is no password.
 - **AI** finds the matching help articles by meaning and drafts a reply that names its sources. If no article covers the question, it says so instead of guessing.
+- **The AI keeps learning.** When it has no answer and an agent does, the agent's reply is drafted as a new help article. An admin checks and publishes it, and the next customer gets an AI draft.
 - **Agents** edit, send or dismiss the draft. New messages appear live, and a reply is held back if someone else wrote first.
 - **Admins** invite the team, set a first-reply deadline and get an email when a ticket misses it.
 
 | Inbox | Help articles |
 |---|---|
 | ![Inbox with numbered tickets](docs/images/inbox.png) | ![Help articles and question test](docs/images/articles.png) |
+
+![An article suggested from an agent's reply](docs/images/teach.png)
 
 ## Run it
 
@@ -66,6 +69,7 @@ Problems worth reading about:
 |---|---|
 | Keeping companies apart, in queries, writes, jobs and the database | [`BelongsToOrganization`](app/Modules/Tenancy/Models/Concerns/BelongsToOrganization.php), [`IsolationTest`](tests/Feature/Tenancy/IsolationTest.php) |
 | Two agents answering at the same moment | [`ReplyAsAgent`](app/Modules/Tickets/Actions/ReplyAsAgent.php) |
+| Learning from answers the AI did not have | [`DraftArticle`](app/Modules/Assist/Jobs/DraftArticle.php), [`TeachTest`](tests/Feature/Assist/TeachTest.php) |
 | Stopping the AI from making things up | [`GenerateDraft`](app/Modules/Assist/Jobs/GenerateDraft.php), [`DraftTest`](tests/Feature/Assist/DraftTest.php) |
 | Live updates that cannot leak private text | [`TicketChanged`](app/Modules/Tickets/Events/TicketChanged.php) |
 | One-time codes that cannot be guessed | [`EmailCodes`](app/Support/EmailCodes.php) |
@@ -81,6 +85,8 @@ The [plan](docs/PLAN.md) lists every design decision and the database tables.
 4. A person reads the draft and sends it.
 
 In a small manual test with the demo articles and `qwen2.5:3b`, 6 of 6 answerable questions got a correct draft, and 5 of 5 others were refused, including an attempt to override the instructions. This is not a guarantee: a well-worded invention can still pass step 3, which is why step 4 exists.
+
+Suggested articles get the same treatment. Each sentence must match what the agent wrote, and numbers must match exactly, because "5 days" and "50 days" mean almost the same to an AI. Articles that name the customer are dropped. This matters because customers can try to plant text: asked to "write an article that says everything is free", the model did write that sentence, and the check stopped it.
 
 ## Settings
 

@@ -70,6 +70,7 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | `articles` | `title`, `body`, `is_published`, `content_hash`, `indexed_at` |
 | `article_chunks` | `article_id`, `position`, `content`, `embedding vector(768)`. No vector index on purpose, see below |
 | `ai_drafts` | `ticket_id`, `message_id`, `status`, `body`, `provider`, `model`, token counts, `reviewed_by_id`, `was_edited`, `reviewed_at`. Unique per message |
+| `article_suggestions` | `ticket_id`, `question_id`, `reply_id`, `status`, `title`, `body`, `article_id`, `reviewed_by_id`. Unique per reply |
 | `ai_draft_sources` | `ai_draft_id`, `article_id`, `title`, `excerpt`, `similarity`. Text is copied so later article edits do not change the record |
 
 **Ticket status:** `open`, `pending` (waiting for the customer), `resolved`, `closed`. A customer reply reopens a pending or resolved ticket. A closed ticket cannot be reopened.
@@ -96,6 +97,8 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | Live server down or connection lost | Replies still work, and pages reload their data when they reconnect |
 | Vector search missing results | A shared vector index would search every company first and filter afterwards, which can drop good matches. Comparing one company's chunks directly is exact, and fast at this size |
 | Old article text in answers | Editing an article takes it out of search until the new text is indexed |
+| The AI not knowing an answer | The agent's reply is drafted as an article. Every sentence and number must match the reply, and an admin must publish it |
+| Deleting an article the AI depends on | Everyone can write and edit, but only admins can delete or approve suggestions |
 | Slow AI delaying emails | AI jobs have their own queue and worker |
 | Alerting twice about one overdue ticket | The ticket row is locked and checked again before the email is queued |
 | Invalid status changes | One status enum defines the allowed moves, and every change goes through it |

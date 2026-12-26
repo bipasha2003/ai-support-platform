@@ -6,6 +6,7 @@ use App\Modules\Assist\Agents\ReplyDrafter;
 use App\Modules\Assist\Enums\DraftStatus;
 use App\Modules\Assist\Events\DraftChanged;
 use App\Modules\Assist\Models\AiDraft;
+use App\Modules\Assist\Support\Sentences;
 use App\Modules\Knowledge\Contracts\ArticleMatch;
 use App\Modules\Knowledge\Contracts\ArticleSearch;
 use App\Modules\Tenancy\Support\CurrentOrganization;
@@ -135,7 +136,7 @@ class GenerateDraft implements ShouldQueue
         $kept = [];
         $sources = [];
 
-        foreach (preg_split('/(?<=[.!?।])\s+/u', trim($reply), flags: PREG_SPLIT_NO_EMPTY) ?: [] as $index => $sentence) {
+        foreach (Sentences::split($reply) as $index => $sentence) {
             $match = $articles->search($sentence, limit: 1)[0] ?? null;
             $supported = $match !== null
                 && $match->similarity >= config('assist.minimum_support')

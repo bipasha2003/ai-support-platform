@@ -142,10 +142,9 @@ new class extends Component {
             <x-ui.panel class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="font-semibold">{{ __('Your help articles do not cover this') }}</p>
-                    <x-ui.text size="sm">{{ __('Reply yourself, or add an article so the next customer gets a suggestion.') }}</x-ui.text>
+                    <x-ui.text size="sm">{{ __('Reply yourself. If your answer would help other customers, it is suggested to an admin as a new article.') }}</x-ui.text>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <x-ui.button size="sm" :href="route('articles.create')" wire:navigate>{{ __('Write an article') }}</x-ui.button>
                     <x-ui.button size="sm" variant="quiet" wire:click="retry">{{ __('Try again') }}</x-ui.button>
                 </div>
             </x-ui.panel>

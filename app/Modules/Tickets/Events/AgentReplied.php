@@ -9,5 +9,5 @@ class AgentReplied implements ShouldDispatchAfterCommit
 {
     use Dispatchable;
 
-    public function __construct(public int $ticketId) {}
+    public function __construct(public int $ticketId, public int $messageId) {}
 }

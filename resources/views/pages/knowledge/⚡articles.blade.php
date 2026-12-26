@@ -3,9 +3,12 @@
 use App\Modules\Knowledge\Contracts\ArticleMatch;
 use App\Modules\Knowledge\Contracts\ArticleSearch;
 use App\Modules\Knowledge\Models\Article;
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Support\CurrentOrganization;
 use Illuminate\Contracts\Pagination\Paginator;
 use Laravel\Ai\Exceptions\AiException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -25,6 +28,18 @@ new #[Title('Help articles')] class extends Component {
     public function articles(): Paginator
     {
         return Article::query()->select(['id', 'organization_id', 'title', 'is_published', 'indexed_at', 'updated_at'])->orderBy('title')->simplePaginate(30);
+    }
+
+    #[Computed]
+    public function organization(): Organization
+    {
+        return app(CurrentOrganization::class)->get();
+    }
+
+    #[On('article-published')]
+    public function refreshArticles(): void
+    {
+        unset($this->articles);
     }
 
     public function search(ArticleSearch $search): void
@@ -47,6 +62,10 @@ new #[Title('Help articles')] class extends Component {
             <x-ui.button variant="primary" :href="route('articles.create')" wire:navigate>{{ __('Write an article') }}</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
+
+    @can('manageArticles', $this->organization)
+        <livewire:pages::assist.article-suggestions />
+    @endcan
 
     @if ($this->articles->isEmpty())
         <x-ui.empty :title="__('No articles yet')">

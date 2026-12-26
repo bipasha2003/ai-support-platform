@@ -1,7 +1,9 @@
 <?php
 
 use App\Modules\Assist\Enums\DraftStatus;
+use App\Modules\Assist\Enums\SuggestionStatus;
 use App\Modules\Assist\Models\AiDraft;
+use App\Modules\Assist\Models\ArticleSuggestion;
 use App\Modules\Knowledge\Models\Article;
 use App\Modules\Tenancy\Models\Invitation;
 use App\Modules\Tenancy\Models\Membership;
@@ -48,6 +50,15 @@ new #[Title('Overview')] class extends Component {
         ];
     }
 
+    /** Only admins can decide on suggested articles, so only they are told. */
+    #[Computed]
+    public function suggestions(): int
+    {
+        return auth()->user()->can('manageArticles', $this->organization)
+            ? ArticleSuggestion::query()->where('status', SuggestionStatus::Ready)->count()
+            : 0;
+    }
+
     #[Computed]
     public function waiting(): int
     {
@@ -86,6 +97,13 @@ new #[Title('Overview')] class extends Component {
             </div>
         @endforeach
     </dl>
+
+    @if ($this->suggestions > 0)
+        <x-ui.notice tone="brand" icon="light-bulb" class="max-w-2xl">
+            {{ trans_choice('{1} Your team answered something the AI could not.|[2,*] Your team answered :count questions the AI could not.', $this->suggestions) }}
+            <x-ui.link :href="route('articles.index')" wire:navigate>{{ __('Review the suggested articles') }}</x-ui.link>
+        </x-ui.notice>
+    @endif
 
     @if (in_array(false, array_column($this->steps, 0), true))
         <div class="max-w-2xl space-y-4">

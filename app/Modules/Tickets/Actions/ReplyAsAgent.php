@@ -71,7 +71,7 @@ class ReplyAsAgent
             ));
 
             TicketChanged::announce($ticket);
-            AgentReplied::dispatch($ticket->id);
+            AgentReplied::dispatch($ticket->id, $message->id);
 
             return $message;
         });
