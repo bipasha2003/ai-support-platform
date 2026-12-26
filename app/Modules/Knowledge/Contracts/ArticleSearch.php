@@ -14,4 +14,9 @@ interface ArticleSearch
      * @return list<ArticleMatch>
      */
     public function search(string $question, int $limit = 4): array;
+
+    /**
+     * True while a published article is still being made searchable.
+     */
+    public function isPreparing(): bool;
 }

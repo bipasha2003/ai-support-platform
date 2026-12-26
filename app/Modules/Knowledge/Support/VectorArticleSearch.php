@@ -4,12 +4,18 @@ namespace App\Modules\Knowledge\Support;
 
 use App\Modules\Knowledge\Contracts\ArticleMatch;
 use App\Modules\Knowledge\Contracts\ArticleSearch;
+use App\Modules\Knowledge\Models\Article;
 use App\Modules\Knowledge\Models\ArticleChunk;
 use Illuminate\Database\Eloquent\Builder;
 
 class VectorArticleSearch implements ArticleSearch
 {
     public function __construct(private TextEmbedder $embedder) {}
+
+    public function isPreparing(): bool
+    {
+        return Article::query()->where('is_published', true)->whereNull('indexed_at')->exists();
+    }
 
     public function search(string $question, int $limit = 4): array
     {

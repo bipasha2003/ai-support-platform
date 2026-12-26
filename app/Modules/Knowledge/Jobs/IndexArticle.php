@@ -5,24 +5,31 @@ namespace App\Modules\Knowledge\Jobs;
 use App\Modules\Knowledge\Models\Article;
 use App\Modules\Knowledge\Support\ArticleSplitter;
 use App\Modules\Knowledge\Support\TextEmbedder;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Timeout;
-use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Makes an article searchable by meaning.
  */
-#[Tries(4)]
-#[Backoff([10, 60, 300])]
+#[Backoff([10, 30, 60, 300])]
 #[Timeout(120)]
 class IndexArticle implements ShouldQueue
 {
     use Queueable;
 
     public function __construct(private int $articleId) {}
+
+    /**
+     * Keep trying for a day. On a first start, the AI may still be downloading.
+     */
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addDay();
+    }
 
     public function handle(ArticleSplitter $splitter, TextEmbedder $embedder): void
     {

@@ -10,6 +10,7 @@ use App\Modules\Assist\Jobs\GenerateDraft;
 use App\Modules\Assist\Models\AiDraft;
 use App\Modules\Assist\Models\AiDraftSource;
 use App\Modules\Knowledge\Actions\SaveArticle;
+use App\Modules\Knowledge\Models\Article;
 use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tickets\Actions\OpenTicket;
@@ -150,6 +151,18 @@ test('tickets keep working when the AI is down, and the draft can be retried', f
 
     expect($draft->refresh()->status)->toBe(DraftStatus::Queued);
     Queue::assertPushedTimes(GenerateDraft::class, 2);
+});
+
+test('a draft waits for articles that are still being indexed', function () {
+    Article::query()->update(['indexed_at' => null]);
+    Queue::fake();
+    ($this->ask)();
+
+    $job = new GenerateDraft(AiDraft::sole()->id)->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+
+    $job->assertReleased(15);
+    expect(AiDraft::sole()->status)->toBe(DraftStatus::Queued);
 });
 
 test('drafts belong to one company', function () {

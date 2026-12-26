@@ -12,17 +12,18 @@ use App\Modules\Tenancy\Support\CurrentOrganization;
 use App\Modules\Tickets\Models\Ticket;
 use App\Modules\Tickets\Models\TicketMessage;
 use Closure;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\MaxExceptions;
 use Illuminate\Queue\Attributes\Timeout;
-use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
 
-#[Tries(3)]
+#[MaxExceptions(3)]
 #[Backoff([10, 60])]
 #[Timeout(240)]
 class GenerateDraft implements ShouldQueue
@@ -31,11 +32,26 @@ class GenerateDraft implements ShouldQueue
 
     public function __construct(private int $draftId) {}
 
+    /**
+     * Waiting for articles does not count as a failure. Three errors do.
+     */
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addHour();
+    }
+
     public function handle(ArticleSearch $articles, CurrentOrganization $current): void
     {
         $draft = AiDraft::query()->with('ticket')->find($this->draftId);
 
         if ($draft === null || $draft->status !== DraftStatus::Queued) {
+            return;
+        }
+
+        // An article that is not searchable yet might contain the answer.
+        if ($articles->isPreparing()) {
+            $this->release(15);
+
             return;
         }
 
