@@ -92,6 +92,8 @@ Every table below except `organizations` and `users` has an `organization_id`.
 | AI making up an answer | No draft below a similarity threshold, sources shown beside each draft, and human approval always required |
 | Instructions hidden in a customer's message | The message is treated as untrusted text. The AI has no tools that can change data, and search is limited to the company before the AI sees anything |
 | AI service slow or down | Queued work with timeouts, retries and backoff, plus a backup provider through the AI SDK |
+| Private data leaking through live updates | A live message only says which ticket number changed. Each page then loads it through the normal access checks |
+| Live server down or connection lost | Replies still work, and pages reload their data when they reconnect |
 | Invalid status changes | One status enum defines the allowed moves, and every change goes through it |
 | Different ways to assign tickets | An `AssignmentStrategy` interface with manual and least-busy versions, chosen by each company's admin |
 
@@ -118,7 +120,7 @@ Each milestone ends with passing tests and a working app.
 | 1 ✅ | **Foundation:** Laravel, Docker, PostgreSQL, Pest, PHPStan, Pint, GitHub Actions | One command starts the app, and checks run on every push |
 | 2 ✅ | **Tenancy:** sign-up, invitations, roles, company context | Tests prove company A cannot read, change or link to company B's data |
 | 3 ✅ | **Tickets:** portal, agent inbox, replies, assignment, history | A customer and an agent can complete a ticket without AI |
-| 4 | **Live updates:** Reverb and private channels | Replies appear without a refresh, and unauthorized users cannot join a channel |
+| 4 ✅ | **Live updates:** Reverb and private channels | Replies appear without a refresh, and unauthorized users cannot join a channel |
 | 5 | **Knowledge:** articles, chunking, embeddings, search | A question returns the right article, and only from that company |
 | 6 | **AI drafts:** generation, sources, review | The full flow works, including no-answer, failure and two-agent cases |
 | 7 | **Deadlines:** first-response target, scheduler, alerts | An overdue ticket alerts the admins exactly once |

@@ -6,6 +6,9 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
+        @if ($customer)
+            <meta name="broadcast-auth" content="{{ route('portal.broadcasting.auth') }}" />
+        @endif
     </head>
     <body class="min-h-screen bg-white text-zinc-800 dark:bg-zinc-800 dark:text-white">
         <header class="border-b border-zinc-200 dark:border-zinc-700">

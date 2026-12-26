@@ -2,6 +2,7 @@
 
 use App\Modules\Tenancy\Http\Middleware\SetCurrentOrganization;
 use App\Modules\Tickets\Http\Controllers\CustomerSessionController;
+use App\Modules\Tickets\Http\Controllers\PortalBroadcastController;
 use App\Modules\Tickets\Http\Middleware\RequireCustomer;
 use App\Modules\Tickets\Http\Middleware\SetPortalOrganization;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,7 @@ Route::prefix('help/{organization}')
             Route::livewire('/', 'pages::portal.tickets')->name('tickets.index');
             Route::livewire('tickets/new', 'pages::portal.new-ticket')->name('tickets.create');
             Route::livewire('tickets/{number}', 'pages::portal.ticket')->where('number', '[1-9][0-9]{0,8}')->name('tickets.show');
+            Route::post('broadcasting/auth', PortalBroadcastController::class)->name('broadcasting.auth');
             Route::post('sign-out', [CustomerSessionController::class, 'destroy'])->name('sign-out');
         });
     });

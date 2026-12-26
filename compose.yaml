@@ -35,9 +35,25 @@ services:
 
   queue:
     <<: *app
-    command: ["php", "artisan", "queue:listen", "--tries=3"]
+    # Restarts every minute, so changes to code or .env are picked up.
+    command: ["php", "artisan", "queue:work", "--sleep=0.25", "--tries=3", "--max-time=60"]
+    restart: unless-stopped
     healthcheck:
       disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "127.0.0.1:${REVERB_FORWARD_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     depends_on:
       init:
         condition: service_completed_successfully

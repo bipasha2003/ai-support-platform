@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tickets\Enums\TicketEventType;
 use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\TicketChanged;
 use App\Modules\Tickets\Models\Ticket;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,12 @@ class UpdateTicket
     /** @param Closure(Ticket): void $change */
     private function locked(int $ticketId, Closure $change): void
     {
-        DB::transaction(fn () => $change(Ticket::query()->lockForUpdate()->findOrFail($ticketId)));
+        DB::transaction(function () use ($ticketId, $change): void {
+            $ticket = Ticket::query()->lockForUpdate()->findOrFail($ticketId);
+
+            $change($ticket);
+
+            TicketChanged::announce($ticket);
+        });
     }
 }

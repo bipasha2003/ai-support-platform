@@ -5,12 +5,29 @@ use App\Modules\Tickets\Support\CurrentCustomer;
 use Illuminate\Contracts\Pagination\Paginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 new #[Title('Your tickets')] #[Layout('layouts::portal')] class extends Component {
     use WithPagination;
+
+    #[Locked]
+    public int $customerId;
+
+    public function mount(CurrentCustomer $current): void
+    {
+        $this->customerId = $current->get()->id;
+    }
+
+    #[On('echo-private:customers.{customerId}.tickets,.ticket.changed')]
+    #[On('live-updates-resumed')]
+    public function refreshTickets(): void
+    {
+        // Livewire renders the page again after any action.
+    }
 
     /** @return Paginator<int, Ticket> */
     #[Computed]

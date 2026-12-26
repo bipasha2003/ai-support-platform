@@ -8,6 +8,7 @@ use App\Modules\Tickets\Support\CurrentCustomer;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -15,8 +16,31 @@ new #[Layout('layouts::portal')] class extends Component {
     #[Locked]
     public int $number;
 
+    #[Locked]
+    public int $customerId;
+
     #[Validate('required|string|max:10000')]
     public string $body = '';
+
+    public function mount(CurrentCustomer $current): void
+    {
+        $this->customerId = $current->get()->id;
+    }
+
+    /** @param array{number?: int} $event */
+    #[On('echo-private:customers.{customerId}.tickets,.ticket.changed')]
+    public function ticketChanged(array $event): void
+    {
+        if (($event['number'] ?? null) !== $this->number) {
+            $this->skipRender();
+        }
+    }
+
+    #[On('live-updates-resumed')]
+    public function refreshTicket(): void
+    {
+        // Livewire renders the page again after any action.
+    }
 
     #[Computed]
     public function ticket(): Ticket
@@ -57,7 +81,7 @@ new #[Layout('layouts::portal')] class extends Component {
         </div>
     </div>
 
-    <div class="space-y-4">
+    <div class="space-y-4" aria-live="polite">
         @foreach ($this->ticket->messages as $message)
             <x-ticket-message :$message :mine="! $message->isFromAgent()" wire:key="message-{{ $message->id }}" />
         @endforeach

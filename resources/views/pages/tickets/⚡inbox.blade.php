@@ -12,6 +12,8 @@ use Flux\Flux;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -28,9 +30,20 @@ new #[Title('Tickets')] class extends Component {
 
     public string $assignmentMode = '';
 
+    #[Locked]
+    public int $organizationId;
+
     public function mount(): void
     {
+        $this->organizationId = $this->organization->id;
         $this->assignmentMode = TicketSettings::assignmentMode()->value;
+    }
+
+    #[On('echo-private:organizations.{organizationId}.tickets,.ticket.changed')]
+    #[On('live-updates-resumed')]
+    public function refreshTickets(): void
+    {
+        // Livewire renders the page again after any action.
     }
 
     public function updated(string $property): void

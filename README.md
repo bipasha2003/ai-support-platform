@@ -4,7 +4,7 @@
 
 A multi-tenant customer support platform built with Laravel 13. AI drafts replies from each company's own help articles, and a support agent reviews every draft before it is sent.
 
-> **Status:** in development. Companies, staff roles, the customer portal and tickets work today. Live updates and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
+> **Status:** in development. Companies, staff roles, the customer portal and tickets with live updates work today. Help articles and AI drafts are next. See the [version 1 plan](docs/PLAN.md).
 
 ## How it will work
 
@@ -39,6 +39,7 @@ Log in as `priya@shoekart.test` (admin), `arjun@shoekart.test` (agent) or `meera
 | http://localhost:8000 | The app, for support staff |
 | http://localhost:8000/help/shoekart | ShoeKart's customer portal (after adding the demo data) |
 | http://localhost:8026 | Mailpit, which catches every email the app sends |
+| `localhost:8081` | Reverb, which sends live updates to open pages |
 | `localhost:5434` | PostgreSQL (`support` / `secret`) |
 
 If your user ID is not 1000, start with `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d --build`.
@@ -65,4 +66,4 @@ This runs Pint (code style), PHPStan (static analysis) and Pest (tests). GitHub 
 
 ## Stack
 
-Laravel 13, PHP 8.4, FrankenPHP, Livewire 4, PostgreSQL 17 with pgvector, Pest, PHPStan, Docker and GitHub Actions. Later milestones add the Laravel AI SDK and Reverb.
+Laravel 13, PHP 8.4, FrankenPHP, Livewire 4, PostgreSQL 17 with pgvector, Pest, PHPStan, Docker and GitHub Actions. Live updates use Reverb. A later milestone adds the Laravel AI SDK.

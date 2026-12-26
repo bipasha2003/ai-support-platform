@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Support\CurrentOrganization;
 use App\Modules\Tickets\Enums\AuthorType;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\TicketChanged;
 use App\Modules\Tickets\Exceptions\TicketRuleViolation;
 use App\Modules\Tickets\Mail\AgentRepliedMail;
 use App\Modules\Tickets\Models\Ticket;
@@ -64,6 +65,8 @@ class ReplyAsAgent
                 ticketSubject: $ticket->subject,
                 url: route('portal.tickets.show', ['organization' => $company, 'number' => $ticket->number]),
             ));
+
+            TicketChanged::announce($ticket);
 
             return $message;
         });

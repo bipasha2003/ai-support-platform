@@ -8,6 +8,7 @@ use App\Modules\Tickets\Enums\AuthorType;
 use App\Modules\Tickets\Enums\TicketEventType;
 use App\Modules\Tickets\Enums\TicketPriority;
 use App\Modules\Tickets\Enums\TicketStatus;
+use App\Modules\Tickets\Events\TicketChanged;
 use App\Modules\Tickets\Models\Customer;
 use App\Modules\Tickets\Models\Ticket;
 use App\Modules\Tickets\Models\TicketSettings;
@@ -46,6 +47,8 @@ class OpenTicket
             if ($assignee !== null) {
                 $ticket->assignTo($assignee, actorName: null);
             }
+
+            TicketChanged::announce($ticket);
 
             return $ticket;
         });

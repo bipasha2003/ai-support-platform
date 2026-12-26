@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Tenancy\Models\Membership;
+use App\Modules\Tenancy\Support\CurrentOrganization;
 use App\Modules\Tickets\Actions\ReplyAsAgent;
 use App\Modules\Tickets\Actions\UpdateTicket;
 use App\Modules\Tickets\Enums\TicketPriority;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -19,12 +21,44 @@ new class extends Component {
     #[Locked]
     public int $number;
 
+    #[Locked]
+    public int $organizationId;
+
     /** The newest message on screen, used to notice replies that arrive while writing. */
     #[Locked]
     public int $lastSeenMessageId = 0;
 
     #[Validate('required|string|max:10000')]
     public string $body = '';
+
+    public function mount(CurrentOrganization $current): void
+    {
+        $this->organizationId = $current->id();
+    }
+
+    /** @param array{number?: int} $event */
+    #[On('echo-private:organizations.{organizationId}.tickets,.ticket.changed')]
+    public function ticketChanged(array $event): void
+    {
+        if (($event['number'] ?? null) !== $this->number) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $this->showNewMessages();
+    }
+
+    #[On('live-updates-resumed')]
+    public function showNewMessages(): void
+    {
+        $newest = $this->ticket->messages->last();
+
+        // The message appears above the reply box, so point it out to someone who is typing.
+        if ($newest->id > $this->lastSeenMessageId && $newest->membership_id !== $this->me()->id) {
+            Flux::toast(text: __('New message from :name', ['name' => $newest->author_name]));
+        }
+    }
 
     #[Computed]
     public function ticket(): Ticket
