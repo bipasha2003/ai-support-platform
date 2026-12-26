@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nextup: customer support with checked AI replies</title>
+  <meta name="description" content="Try the demo: a customer asks, AI drafts a reply from help articles, and a person checks it before it is sent. Built with Laravel 13.">
+  <meta property="og:title" content="Nextup: customer support with checked AI replies">
+  <meta property="og:description" content="A customer asks, AI drafts a reply from help articles, and a person checks it before it is sent.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header class="counter">
+    <div class="wrap">
+      <p class="brand">
+        <svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><path fill="#ffd23f" d="M3 0h26a3 3 0 0 1 3 3v5a4 4 0 0 0 0 8v5a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3v-5a4 4 0 0 0 0-8V3a3 3 0 0 1 3-3Z"/><path fill="none" stroke="#14234a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m10.5 12.5 4 4 7.5-9"/></svg>
+        Nextup
+      </p>
+      <h1>No customer loses their place in line</h1>
+      <p class="lead">Every question gets a number and a reply drafted by AI from the company's own help articles. A person checks it before it goes out.</p>
+      <p><a class="button stub-button" href="#demo">Try the demo</a></p>
+    </div>
+  </header>
+
+  <main>
+    <section id="demo" class="wrap" aria-labelledby="demo-title">
+      <h2 id="demo-title">Answer a customer</h2>
+      <p class="muted narrow">ShoeKart is a made-up shoe shop with three help articles. Pick a question as the customer, then reply as the agent. The drafts are recordings of what the app's AI really wrote.</p>
+
+      <div class="stage">
+        <section class="side" aria-labelledby="customer-title">
+          <h3 id="customer-title" class="bar">What the customer sees</h3>
+          <div class="pane" id="customer" aria-live="polite"></div>
+        </section>
+        <section class="side" aria-labelledby="agent-title">
+          <h3 id="agent-title" class="bar">What the support agent sees</h3>
+          <div class="pane" id="agent" aria-live="polite"></div>
+        </section>
+      </div>
+      <noscript><p class="notice">The demo needs JavaScript. The screenshots below show the same steps.</p></noscript>
+    </section>
+
+    <section class="band" aria-labelledby="honest-title">
+      <div class="wrap">
+        <h2 id="honest-title">How the AI is kept honest</h2>
+        <ol class="steps">
+          <li class="ticket"><span class="stub waiting">1</span><div><h3>Search first</h3><p>The AI only gets articles that are close in meaning to the question. If there are none, it is not asked.</p></div></li>
+          <li class="ticket"><span class="stub">2</span><div><h3>Check every sentence</h3><p>The app compares each sentence with the articles and removes what they do not support.</p></div></li>
+          <li class="ticket"><span class="stub">3</span><div><h3>A person decides</h3><p>Nothing reaches the customer until an agent sends it.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="app-title">
+      <h2 id="app-title">The real app</h2>
+      <p class="muted narrow">These are screenshots of the full version, with demo data.</p>
+      <div class="shots">
+        <figure><a href="images/ticket.png"><img src="images/ticket.png" width="1280" height="860" alt="A ticket with a suggested reply and the article it is based on"></a><figcaption>A suggested reply, with its source</figcaption></figure>
+        <figure><a href="images/inbox.png"><img src="images/inbox.png" width="1280" height="860" loading="lazy" alt="The inbox with numbered tickets. Yellow means a customer is waiting"></a><figcaption>The inbox updates live. Yellow means a customer is waiting</figcaption></figure>
+        <figure><a href="images/articles.png"><img src="images/articles.png" width="1280" height="860" loading="lazy" alt="Help articles with a box to test which articles match a question"></a><figcaption>Articles are found by meaning, not by matching words</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="built-title">
+      <h2 id="built-title">How it is built</h2>
+      <dl class="facts">
+        <div><dt>Separate companies</dt><dd>Queries fail without a current company, and the database refuses links between two companies.</dd></div>
+        <div><dt>Two agents, one ticket</dt><dd>A reply is held back if a newer message exists. Of 5 replies sent at the same instant, 1 was saved.</dd></div>
+        <div><dt>Private live updates</dt><dd>A live message only says which ticket changed. Each page loads it through the normal access checks.</dd></div>
+        <div><dt>Tested</dt><dd>179 automated tests run on every push, using a stand-in for the AI.</dd></div>
+      </dl>
+      <p class="muted narrow">Laravel 13, PHP 8.4, Livewire 4, Laravel AI SDK, Reverb, PostgreSQL with pgvector, and Docker. This page is a static demo, because the full app needs a server for its live updates, background jobs and AI.</p>
+    </section>
+  </main>
+</body>
+</html>

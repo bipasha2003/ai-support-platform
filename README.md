@@ -4,6 +4,8 @@
 
 A customer support platform for many companies, built with Laravel 13. AI drafts replies from each company's own help articles, and a person checks every reply before it is sent.
 
+**[Try the interactive demo](https://nextup-support-demo.netlify.app)**. It is a static page with recorded AI replies. The full app runs with Docker, see below.
+
 ![A ticket with a suggested reply and the article it is based on](docs/images/ticket.png)
 
 ## What it does

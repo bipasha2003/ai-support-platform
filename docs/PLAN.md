@@ -134,7 +134,7 @@ Automated tests use the AI SDK's fakes, so they need no API key and cost nothing
 
 ## Hosting
 
-Not decided. Version 1 runs locally with Docker, and hosting is not needed to finish it.
+The full app is not hosted yet. It runs locally with Docker. A static interactive demo, in [`showcase/`](../showcase), is on Netlify, which cannot run PHP applications.
 
 A host must run a web process, an always-on queue worker, a scheduler and a WebSocket server. The Docker images support both x86 and ARM, so most options stay open.
 

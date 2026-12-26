@@ -40,3 +40,5 @@ yarn-error.log
 /opencode.jsonc
 
 !.env.example
+
+/.netlify
